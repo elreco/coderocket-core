@@ -277,6 +277,7 @@ function Playground() {
             {current && (
               <details>
                 <summary>{t('Run this bot for real', 'Lancer ce bot en conditions réelles')}</summary>
+                {current.business && <p>{current.business}</p>}
                 <p>{current.setup}</p>
               </details>
             )}

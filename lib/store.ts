@@ -49,7 +49,21 @@ export class Store {
       CREATE INDEX IF NOT EXISTS recent ON logs(bot,id);
       CREATE TABLE IF NOT EXISTS records(id INTEGER PRIMARY KEY, bot TEXT, mode TEXT, chat TEXT, kind TEXT, value TEXT, dedup TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE(bot,mode,dedup));
       CREATE TABLE IF NOT EXISTS orders(bot TEXT, chat TEXT, charge TEXT, step TEXT, amount INTEGER, expires INTEGER, status TEXT, PRIMARY KEY(bot,charge));
+      CREATE TABLE IF NOT EXISTS checkout_terms(bot TEXT, chat TEXT, payload TEXT, snapshot TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(bot,chat,payload));
+      CREATE INDEX IF NOT EXISTS referrals_by_buyer ON records(bot,value) WHERE kind='referral';
     `)
+    const fields = this.all('PRAGMA table_info(orders)').map((v) => v.name)
+    for (const [name, type] of Object.entries({
+      currency: "TEXT NOT NULL DEFAULT 'XTR'",
+      units: 'INTEGER NOT NULL DEFAULT 0',
+      promo: 'TEXT',
+      partner: 'TEXT',
+      commission: 'INTEGER NOT NULL DEFAULT 0',
+      reference: 'TEXT',
+      created: 'TEXT',
+      payload: 'TEXT',
+    }))
+      if (!fields.includes(name)) this.db.exec('ALTER TABLE orders ADD COLUMN ' + name + ' ' + type)
   }
   get(sql: string, ...args: SQLInputValue[]) {
     return this.db.prepare(sql).get(...args)
@@ -120,7 +134,51 @@ export class Store {
         id,
       ),
       records: this.all('SELECT * FROM records WHERE bot=? ORDER BY id DESC LIMIT 100', id),
-      orders: this.all('SELECT * FROM orders WHERE bot=? ORDER BY rowid DESC LIMIT 100', id),
+      orders: this.orders(id, 0),
+      revenue: this.revenue(id),
+    }
+  }
+  orders(id: string, offset: number, chat?: string) {
+    return this.all(
+      `SELECT chat,charge,step,amount,currency,created,expires,units,promo,partner,commission,reference,
+      CASE WHEN expires<=unixepoch() AND status!='refunded' THEN 'expired' ELSE status END as status
+      FROM orders WHERE bot=? AND (? IS NULL OR chat=?) ORDER BY rowid DESC LIMIT 100 OFFSET ?`,
+      id,
+      chat ?? null,
+      chat ?? null,
+      offset,
+    )
+  }
+  revenue(id: string) {
+    const people = this.get(
+      `SELECT count(*) as visitors,
+      count(case when exists(select 1 from orders o where o.bot=audience.bot and o.chat=audience.chat and o.status!='refunded') then 1 end) as converted,
+      count(case when json_extract(memory,'$.business.checkouts')>0 then 1 end) as checkouts,
+      count(case when json_extract(memory,'$.business.trials') is not null then 1 end) as trials
+      FROM audience WHERE bot=? AND mode='telegram'`,
+      id,
+    )
+    const totals = this.get(
+      `SELECT count(distinct case when status!='refunded' then chat end) as buyers,
+      count(distinct case when status in ('active','canceled') and expires>unixepoch() then chat end) as subscribers,
+      count(*) as transactions FROM orders WHERE bot=?`,
+      id,
+    )
+    const currencies = this.all(
+      `SELECT currency,sum(amount) as gross,
+      sum(case when status='refunded' then amount else 0 end) as refunds,
+      sum(case when status!='refunded' then commission else 0 end) as commissions FROM orders WHERE bot=? GROUP BY currency`,
+      id,
+    )
+    return {
+      visitors: Number(people?.visitors),
+      converted: Number(people?.converted),
+      checkouts: Number(people?.checkouts),
+      trials: Number(people?.trials),
+      buyers: Number(totals?.buyers),
+      subscribers: Number(totals?.subscribers),
+      transactions: Number(totals?.transactions),
+      currencies,
     }
   }
   start(id: string, rev: number, identity?: { id: number; username: string }) {

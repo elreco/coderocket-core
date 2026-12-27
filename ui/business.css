@@ -1,0 +1,359 @@
+.builder,
+.crSales,
+.biz {
+  min-width: 0;
+  container-type: inline-size;
+}
+.builder > .switch,
+.biz > .switch {
+  display: flex;
+  max-width: 100%;
+  align-self: stretch;
+  width: 100%;
+}
+.builder > .switch button,
+.biz > .switch button {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.28;
+  min-height: 40px;
+}
+.biz,
+.crSales {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.48;
+}
+.biz h3,
+.biz h4,
+.crSales h3 {
+  margin: 0;
+  line-height: 1.26;
+}
+.biz h3 {
+  font-size: clamp(20px, 5cqi, 26px);
+  letter-spacing: -0.04em;
+}
+.biz h4 {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+.biz p,
+.biz small,
+.crSales small,
+.crSales p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.biz small,
+.crSales small {
+  display: block;
+  font-size: 13px;
+}
+.biz .btn,
+.crSales .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  justify-content: center;
+  line-height: 1.3;
+  min-height: 39px;
+}
+.bizHeader {
+  display: grid;
+  gap: 7px;
+  background:
+    radial-gradient(
+      circle at 97% 0%,
+      color-mix(in srgb, var(--telegram) 16%, transparent),
+      transparent 65%
+    ),
+    var(--sky);
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--telegram) 25%, var(--line));
+}
+.bizHeader .btn {
+  background: var(--white);
+}
+.bizMark {
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--paper);
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  margin-bottom: 4px;
+}
+.bizRow,
+.bizFieldRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.bizRow span:not(.bizMark),
+.biz summary,
+.crSales summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bizFieldRow {
+  align-items: flex-end;
+}
+.bizFieldRow label {
+  flex: 1 1 125px;
+  min-width: 0;
+}
+.bizFieldRow .btn {
+  min-height: var(--control);
+}
+.bizKinds,
+.bizFields,
+.bizMetrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.bizFields .field {
+  min-width: 0;
+  margin: 0;
+}
+.bizFields label:only-child {
+  grid-column: 1/-1;
+}
+.bizKind {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 2px 3px #12263908;
+  color: var(--ink);
+  text-align: left;
+  background: var(--white);
+  cursor: pointer;
+}
+.bizKind b,
+.bizKind small {
+  display: block;
+  line-height: 1.28;
+}
+.bizKind small {
+  margin-top: 4px;
+}
+.bizKind svg {
+  flex: none;
+  color: var(--link);
+  background: var(--sky);
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  border-radius: 11px;
+}
+.bizKind.credits svg {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, var(--white));
+}
+.bizKind.purchase svg {
+  color: light-dark(#8143b2, #d6abff);
+  background: color-mix(in srgb, #9a58e0 10%, var(--white));
+}
+.bizKind.physical svg {
+  color: light-dark(#a05109, #ffbe76);
+  background: color-mix(in srgb, #e7800c 10%, var(--white));
+}
+.bizKind:hover:not(:disabled) {
+  border-color: var(--focus);
+  box-shadow: var(--field-ring);
+}
+.bizBox {
+  background: var(--paper);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-width: 0;
+}
+.bizBox summary {
+  list-style: none;
+  cursor: pointer;
+  font-size: 14px;
+  min-height: 32px;
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+.bizBox summary svg:last-child {
+  margin-left: auto;
+}
+.bizBox summary::-webkit-details-marker {
+  display: none;
+}
+.bizBox details[open] summary svg:last-child,
+.crSales details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.bizPreview,
+.bizResult,
+.bizWarn {
+  padding: 14px;
+  background: var(--sky);
+  border-radius: 12px;
+}
+.bizPreview b {
+  display: block;
+  color: var(--link);
+  font-size: 16px;
+}
+.bizResult {
+  border-inline-start: 3px solid var(--telegram);
+}
+.bizWarn {
+  background: color-mix(in srgb, var(--danger) 6%, var(--white));
+}
+.biz small.bizAlert {
+  color: var(--danger);
+}
+.bizDetail {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.bizMetrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  font-variant-numeric: tabular-nums;
+}
+.bizMetrics div {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 10px;
+  background: var(--paper);
+}
+.bizMetrics strong,
+.bizBox strong {
+  display: block;
+  letter-spacing: -0.035em;
+  font-size: clamp(18px, 5cqi, 24px);
+}
+.bizMetrics div:nth-child(2) {
+  color: var(--link);
+  background: var(--sky);
+}
+.bizFlow {
+  display: grid;
+  gap: 9px;
+}
+.bizFlow div {
+  display: grid;
+  grid-template-columns: minmax(0, 42%) 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+.bizFlow progress {
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--soft);
+  accent-color: var(--link);
+}
+.bizFlow progress::-webkit-progress-bar {
+  background: var(--soft);
+}
+.bizFlow progress::-webkit-progress-value {
+  background: var(--link);
+  border-radius: 8px;
+}
+.bizEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 24px 12px;
+  text-align: center;
+  border: 1px dashed var(--field-edge);
+  border-radius: 14px;
+}
+.bizEmpty svg {
+  color: var(--link);
+}
+@container (max-width:440px) {
+  .builder > .switch button,
+  .biz > .switch button,
+  .studio .builder > .switch button {
+    padding: 9px 5px;
+    font-size: 13px;
+  }
+  .bizKind {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 12px;
+  }
+  .bizBox {
+    padding: 12px;
+  }
+  .bizMetrics {
+    gap: 6px;
+  }
+  .bizMetrics div {
+    padding: 10px 6px;
+  }
+  .bizMetrics small {
+    font-size: 12px;
+  }
+}
+@container (max-width:325px) {
+  .bizFields {
+    grid-template-columns: 1fr;
+  }
+  .bizMetrics {
+    grid-template-columns: 1fr;
+  }
+  .bizMetrics div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .bizHeader {
+    padding: 13px;
+  }
+  .bizKind {
+    font-size: 13px;
+    padding: 10px;
+  }
+  .bizKind small {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bizKind {
+    transition:
+      transform 0.18s ease,
+      box-shadow 0.18s ease,
+      border-color 0.18s ease;
+  }
+  .bizKind:hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
+  .bizPreview,
+  .bizDetail,
+  .bizResult {
+    animation: bizAppear 0.2s ease-out;
+  }
+  @keyframes bizAppear {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

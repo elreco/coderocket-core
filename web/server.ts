@@ -44,6 +44,7 @@ async function actions(raw: unknown) {
       const locale = z.enum(['en', 'fr']).parse(x.locale)
       const flow = scenario.optional().parse(x.flow)
       const provider = z.string().parse(x.provider)
+      if (x.advice && flow) return localAI.advise(prompt, flow, provider, x.stats)
       return provider === 'Local'
         ? localBuild(prompt, locale, flow)
         : localAI.generate(prompt, locale, provider, flow)
@@ -78,9 +79,25 @@ async function actions(raw: unknown) {
       break
     case 'event':
       return rt.local(id, x.event)
+    case 'orders':
+      return store.orders(
+        id,
+        z.number().int().nonnegative().parse(x.offset),
+        z
+          .string()
+          .regex(/^\d{1,20}$/)
+          .optional()
+          .parse(x.chat),
+      )
+    case 'confirmRefund':
     case 'refund':
     case 'cancel':
-      await rt.order(id, z.string().min(1).parse(x.charge), x.action === 'refund')
+      await rt.order(
+        id,
+        z.string().min(1).parse(x.charge),
+        x.action !== 'cancel',
+        x.action === 'confirmRefund',
+      )
       break
     default:
       throw new Problem('action')

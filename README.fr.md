@@ -6,6 +6,8 @@
 
 **Créez des bots Telegram visuellement ou avec l’IA. Testez en local. Exportez le code source. Déployez où vous voulez.**
 
+Gardez un bot entièrement gratuit ou activez des abonnements, des achats à l’unité et des crédits dans le [centre de monétisation](docs/monetization.md#français). Core ne prélève aucune commission sur vos ventes.
+
 [**Essayer sans inscription**](https://coderocket.app/fr/demo) · [Installer avec Docker](#démarrage-avec-docker) · [Feuille de route](ROADMAP.md) · [Versions](CHANGELOG.md)
 
 La démo fonctionne dans l’onglet sans jeton ni clé. Elle simule les services externes à partir de règles locales. Exportez votre ZIP avant de partir, puis importez son fichier `bot.json` dans le studio pour poursuivre.
@@ -36,7 +38,7 @@ Ouvrez [le studio local en français](http://127.0.0.1:3218/fr). La construction
 3. Dans **Exécuter**, choisissez **Lancer localement**. Envoyez `/start`, puis deux prix de 71 000 et 72 000. Consultez **Journaux**. La notification correspond au premier franchissement.
 4. Cliquez sur **Exporter le code** et décompressez l’archive ailleurs. Le [guide d’export](export/README.md) explique comment relancer le bot seul avec Docker ou Node.
 
-## Dix modèles de bots Telegram
+## Quatorze modèles de bots Telegram
 
 Choisissez **Cas d’usage** dans la bibliothèque du studio. Le [bac à sable local](http://127.0.0.1:3218/fr/demo) permet d’essayer un projet sans écriture en base.
 
@@ -52,6 +54,10 @@ Choisissez **Cas d’usage** dans la bibliothèque du studio. Le [bac à sable l
 | [Suivi de prix](https://coderocket.app/fr/templates/product-price-tracker) | Alerte sous un prix cible |
 | [Affiliation](https://coderocket.app/fr/templates/affiliate-marketing) | Offre affiliée et parrainage |
 | [FAQ avec IA](https://coderocket.app/fr/templates/ai-faq) | Commandes fixes et assistant IA |
+| [Alertes premium](https://coderocket.app/fr/templates/premium-alerts) | Essai de trois jours et alertes BTC réservées |
+| [Bot SaaS IA](https://coderocket.app/fr/templates/ai-saas) | Deux réponses gratuites par jour et crédits prépayés |
+| [Boutique numérique](https://coderocket.app/fr/templates/digital-products) | Extrait gratuit et achat unique |
+| [Contenu sur abonnement](https://coderocket.app/fr/templates/subscription-content) | Publications programmées, pass récurrent et parrainage |
 
 ### Personnaliser une conversation
 

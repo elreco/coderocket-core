@@ -1,6 +1,11 @@
+import { z } from 'zod'
 import { containsCredential } from './credentials'
 import { ensure, Problem } from './base'
 import {
+  proposal,
+  businessInputs,
+  businessStats,
+  validBusiness,
   catalog,
   needsExternalAction,
   connectors,
@@ -16,6 +21,41 @@ function closed(properties: Record<string, unknown>) {
   return { type: 'object', properties, required: Object.keys(properties), additionalProperties: false }
 }
 const str = { type: 'string' }
+const integer = { type: 'integer' }
+const suggestionSchema = closed({
+  model: { type: 'string', enum: ['free', 'subscription', 'purchase', 'credits'] },
+  index: integer,
+  amount: integer,
+  trialDays: integer,
+  free: integer,
+  credits: integer,
+  experiment: { type: 'string', enum: ['sample', 'onboarding', 'retention', 'pricing', 'referrals'] },
+})
+const commerceFields = closed({
+  trialDays: integer,
+  credits: integer,
+  commission: integer,
+  promoCode: str,
+  discount: integer,
+  free: integer,
+  cost: integer,
+  daily: integer,
+})
+// Both providers return a declarative subset. No payment tokens or physical goods here.
+const nonnegative = z.number().int().nonnegative()
+const businessChange = z
+  .object({
+    trialDays: nonnegative,
+    credits: nonnegative,
+    commission: nonnegative,
+    promoCode: z.string(),
+    discount: nonnegative,
+    free: nonnegative,
+    cost: nonnegative,
+    daily: nonnegative,
+  })
+  .partial()
+  .strict()
 const workflowSchema = closed({
   unsupported: { type: 'boolean' },
   name: str,
@@ -33,6 +73,7 @@ const workflowSchema = closed({
       connector: { ...str, enum: connectors },
       requires: str,
       questions: { type: 'array', items: str },
+      business: { anyOf: [{ type: 'null' }, commerceFields] },
     }),
   },
 })
@@ -51,7 +92,13 @@ export function createAI({ openAIEnabled, openAIModel, reserveOpenAI }: Policy) 
     ...(process.env.ANTHROPIC_API_KEY ? ['Claude'] : []),
     'Local',
   ]
-  async function ai(system: string, input: string, provider = providers()[0], structured = false) {
+  async function ai(
+    system: string,
+    input: string,
+    provider = providers()[0],
+    structured: boolean | 'strategy' = false,
+  ) {
+    const schema = structured === 'strategy' ? suggestionSchema : workflowSchema
     ensure(!containsCredential([system, input]), 'credential')
     ensure(providers().includes(provider) && provider !== 'Local', 'ai', 503)
     const oa = provider === 'OpenAI'
@@ -71,7 +118,7 @@ export function createAI({ openAIEnabled, openAIModel, reserveOpenAI }: Policy) 
                       type: 'json_schema',
                       name: 'bot_scenario',
                       strict: true,
-                      schema: workflowSchema,
+                      schema,
                     },
                   },
                 }
@@ -84,9 +131,7 @@ export function createAI({ openAIEnabled, openAIModel, reserveOpenAI }: Policy) 
             model,
             system,
             max_tokens: 2500,
-            ...(structured
-              ? { output_config: { format: { type: 'json_schema', schema: workflowSchema } } }
-              : {}),
+            ...(structured ? { output_config: { format: { type: 'json_schema', schema } } } : {}),
             messages: [{ role: 'user', content: input }],
           },
     )
@@ -141,13 +186,38 @@ export function createAI({ openAIEnabled, openAIModel, reserveOpenAI }: Policy) 
     ensure(typeof text === 'string' && text, 'ai', 502)
     return text as string
   }
+  async function advise(p: string, flow: Flow, provider: string, metrics: unknown) {
+    const stats = businessStats.optional().parse(metrics)
+    const raw = await ai(
+      'Propose one optional experiment for this Telegram bot. Use only the aggregate statistics provided. Never promise revenue. Model free means keep it free. Suggest free for non-commercial bots or when no eligible feature exists. Otherwise choose a single unlocked feature index. Never lock a payment, moderation or channel block. Recurring subscriptions renew every 30 days in XTR. Credits are a prepaid one-time pack. Use Stars amount 1 to 10000. Trial days 0 to 365 for subscriptions only. Free uses per UTC day 0 to 10000. Use zero for unused fields. No external checkout. Never output personal data.',
+      JSON.stringify({ goal: p, locale: flow.locale, features: businessInputs(flow), stats }),
+      provider,
+      'strategy',
+    )
+    const result = proposal.safeParse(JSON.parse(raw))
+    ensure(result.success && flow.steps[result.data.index], 'generation')
+    const v = result.data
+    ensure(
+      v.model === 'free' ||
+        (v.amount > 0 &&
+          (v.model !== 'credits' || v.credits > 0) &&
+          !flow.steps[v.index].requires &&
+          !['member', 'channel', 'shop', 'moderate'].includes(flow.steps[v.index].kind)),
+      'generation',
+    )
+    return v
+  }
   async function generate(p: string, l: Locale, provider: string, previous?: Flow) {
     ensure(!needsExternalAction(p), 'unsupported', 422)
     ensure(!previous?.steps.some((s) => s.kind === 'script'), 'script')
+    const release =
+      /^(?:please |merci de )?(?:remove (?:the )?paywall|make .{1,40} (?:public|free)|(?:retire|supprime) (?:le )?paywall|rends? .{1,40} (?:public|gratuit))/i.test(
+        p.trim(),
+      )
     const system =
       'Design Telegram automation as JSON only. Respond in ' +
       l +
-      '. Use only the following block kinds and fields. No scripts or credentials. Keep existing step IDs and paid access rules. Give new steps unique short IDs. For paid alerts, add a member step and reference that membership id in the alerts requires field. Use requires="" for public features. Never gate member, channel, shop or moderate. Never include paid content in welcome. Key is command, symbol, UTC HH:MM, quiz answer or event key. Amount is threshold or Stars. Replace {value}, {key}, {text}, {link} at runtime. If the requested behavior cannot be implemented with these blocks or integrations, return unsupported=true and no steps. Never claim execution with a canned reply. Otherwise unsupported=false. Use questions=[] unless gathering multiple answers via a slash command on lead, support or forward. Use up to 8 questions of 240 characters each. Use "Question | A | B" to validate choices. A booking can ask one question for a slot. No external calendar sync. Shape: {unsupported,name,locale,welcome,steps:[]}. Supported blocks: ' +
+      '. Bots are free by default. Only add sales on explicit request. Never guarantee income, use external payments for digital goods or add checkout links. Physical sales require manual setup, return unsupported when requested. Preserve existing offers. For digital products use shop. For buy-once access, set requires to shop id. For prepaid credits put business.credits on shop, require its id on metered features. For subscriptions use member. Put business.trialDays on member only. Optional promotion per offer uses promoCode in upper case and discount 1-99 percent. For referral commissions put commission integer percent on offer and add referral step. A gated feature may have business.free uses per UTC day. Set daily as total cap, cost in credits per use on a gated feature only. Null business means no change. Only include a business object for configured features, use 0 and empty string to disable unused fields. Offer keys are slash commands. Include discovery, preview and upgrade instructions in welcome when commercial. Use only the following block kinds and fields. No scripts or credentials. Keep existing step IDs. Only remove access restrictions if explicitly requested, retaining the exact feature ID. Give new steps unique short IDs. For paid alerts, add a member step and reference that membership id in the alerts requires field. Use requires="" for public features. Never gate member, channel, shop or moderate. Never include paid content in welcome. Key is command, symbol, UTC HH:MM, quiz answer or event key. Amount is threshold or Stars. Replace {value}, {key}, {text}, {link} at runtime. If the requested behavior cannot be implemented with these blocks or integrations, return unsupported=true and no steps. Never claim execution with a canned reply. Otherwise unsupported=false. Use questions=[] unless gathering multiple answers via a slash command on lead, support or forward. Use up to 8 questions of 240 characters each. Use "Question | A | B" to validate choices. A booking can ask one question for a slot. No external calendar sync. Shape: {unsupported,name,locale,welcome,steps:[]}. Supported blocks: ' +
       JSON.stringify(
         kinds
           .filter((k) => k !== 'script')
@@ -169,18 +239,59 @@ export function createAI({ openAIEnabled, openAIModel, reserveOpenAI }: Policy) 
       obj.steps = obj.steps.map((s: Step) => {
         const requires = s.requires ? ids.get(s.requires) : undefined
         ensure(!s.requires || requires, 'generation')
-        const step = { ...s, id: ids.get(s.id)!, requires }
+        const previousStep = previous?.steps.find((x) => x.id === s.id)
+        const { business: edit, ...rawStep } = s as Step & { business?: unknown }
+        const business = edit == null ? null : businessChange.parse(edit)
+        delete rawStep.offer
+        delete rawStep.meter
+        const step = { ...rawStep, id: ids.get(s.id)!, requires }
+        if (previousStep?.offer?.pickup) return previousStep
+        if (previousStep?.offer) step.offer = previousStep.offer
+        if (previousStep?.meter) step.meter = previousStep.meter
+        if (release && previousStep?.requires && !requires) {
+          if (previousStep.meter?.daily) step.meter = { daily: previousStep.meter.daily }
+          else delete step.meter
+        }
+        if (business) {
+          const { trialDays, credits, commission, promoCode, discount, free, cost, daily } = business
+          ensure(Boolean(promoCode) === Boolean(discount), 'generation')
+          if (trialDays || credits || commission || promoCode || discount)
+            step.offer = {
+              ...previousStep?.offer,
+              ...(trialDays ? { trialDays } : {}),
+              ...(credits ? { credits } : {}),
+              ...(commission ? { commission } : {}),
+              ...(promoCode && discount ? { promo: { code: promoCode, percent: discount } } : {}),
+            }
+          if (free || cost || daily)
+            step.meter = {
+              ...previousStep?.meter,
+              ...(free ? { free } : {}),
+              ...(cost ? { cost } : {}),
+              ...(daily ? { daily } : {}),
+            }
+        }
+        ensure(!step.offer?.pickup, 'generation')
         if (!requires) delete step.requires
         if (step.questions?.length === 0) delete step.questions
         return step
       })
       for (const step of previous?.steps ?? []) {
+        if (step.offer?.pickup)
+          ensure(
+            obj.steps.some((next: Step) => next.id === step.id && next.offer?.pickup),
+            'generation',
+          )
         if (step.requires)
           ensure(
-            obj.steps.some((next: Step) => next.id === step.id && next.requires === step.requires),
+            obj.steps.some(
+              (next: Step) =>
+                next.id === step.id && (next.requires === step.requires || (release && !next.requires)),
+            ),
             'generation',
           )
       }
+      ensure(validBusiness(obj.steps), 'generation')
       ensure(!containsCredential(obj), 'credential')
       ensure(!obj.steps.some((s: Step) => s.kind === 'script'), 'ai')
       return scenario.parse({ ...obj, locale: l })
@@ -189,5 +300,5 @@ export function createAI({ openAIEnabled, openAIModel, reserveOpenAI }: Policy) 
       throw new Problem('generation', 422)
     }
   }
-  return { providers, ai, generate }
+  return { providers, ai, generate, advise }
 }

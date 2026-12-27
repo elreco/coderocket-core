@@ -1,3 +1,4 @@
+import { Sales, type SalesProps, type Order, type Revenue } from '../ui/sales'
 import { recipes } from '../ui/recipes'
 import { containsCredential } from '../lib/credentials'
 import { ModelPicker } from '../ui/controls'
@@ -67,7 +68,8 @@ type Project = Entry & {
   history: { rev: number; created: string }[]
   logs: { id: number; kind: string; detail: string; created: string }[]
   records: { id: number; value: string; kind: string; chat: string; mode: string }[]
-  orders: { charge: string; chat: string; amount: number; status: string; expires: number | null }[]
+  orders: Order[]
+  revenue: Revenue
 }
 const errors: Record<string, string> = {
   unsupported: unsupportedMessage(fr),
@@ -90,6 +92,10 @@ const errors: Record<string, string> = {
     'Le jeton correspond à un autre bot. Dupliquez le brouillon pour le connecter.',
   ),
   connector: t('Check CONNECTORS_JSON in .env.', 'Vérifiez CONNECTORS_JSON dans .env.'),
+  credits: t(
+    'Link every credit pack to a feature under Monetize → Access.',
+    'Associez chaque pack de crédits à une fonctionnalité dans Revenus → Accès.',
+  ),
   support: t(
     'Set a payment support contact in PAYMENT_SUPPORT.',
     'Définissez un contact pour les paiements avec PAYMENT_SUPPORT.',
@@ -200,6 +206,9 @@ function App() {
       setNotice(message)
     })
   }
+  const sales: SalesProps | undefined = project
+    ? { id: project.id, orders: project.orders, revenue: project.revenue, attempt, act: execute }
+    : undefined
   const back = () => {
     if (safe())
       attempt(async () => {
@@ -386,14 +395,16 @@ function App() {
                 items={groupNames()}
               />
               <div className="grid">
-                {filter === 'workflows'
-                  ? recipes(fr).map((r) => (
-                      <button className="card" key={r.slug} onClick={() => create(r.build())}>
-                        <Art k={r.kinds[0]} />
-                        <b>{r.title}</b>
-                        <small>{r.summary}</small>
-                      </button>
-                    ))
+                {filter === 'workflows' || filter === 'business'
+                  ? recipes(fr)
+                      .filter((r) => filter !== 'business' || r.business)
+                      .map((r) => (
+                        <button className="card" key={r.slug} onClick={() => create(r.build())}>
+                          <Art k={r.kinds[0]} />
+                          <b>{r.title}</b>
+                          <small>{filter === 'business' ? r.business : r.summary}</small>
+                        </button>
+                      ))
                   : filter === 'community'
                     ? home.templates.map((f) => (
                         <button className="card" key={f.name} onClick={() => create(f)}>
@@ -500,6 +511,7 @@ function App() {
                       {...{
                         flow,
                         change: setFlow,
+                        sales,
                         fr,
                         attempt,
                         providers: ['Local', ...home.providers.filter((v) => v !== 'Local')],
@@ -588,6 +600,7 @@ function App() {
                     </p>
                     <small>
                       rss · source · n8n · make · discord · webhook · sheets · database · rest · channel
+                      · payments
                     </small>
                     <b>{t('Inbound events', 'Événements entrants')}</b>
                     <code>POST /hooks/{id}</code>
@@ -702,53 +715,8 @@ function App() {
                           </div>
                         ))}
                       </Section>
-                      <Section title="Telegram Stars">
-                        {project.orders.map((o) => (
-                          <div className="row wrap item" key={o.charge}>
-                            <b>{o.amount} XTR</b>
-                            <small>
-                              {o.status} · {o.chat} ·{' '}
-                              {o.expires ? new Date(o.expires * 1000).toISOString() : ''}
-                            </small>
-                            {o.status !== 'refunded' && (
-                              <>
-                                <Button
-                                  tone="danger"
-                                  onClick={() => {
-                                    if (
-                                      confirm(
-                                        t(
-                                          'Refund this real Stars payment?',
-                                          'Rembourser réellement cet achat en Stars ?',
-                                        ),
-                                      )
-                                    )
-                                      execute('refund', { charge: o.charge })
-                                  }}
-                                >
-                                  {t('Refund', 'Rembourser')}
-                                </Button>
-                                {o.expires && o.status === 'active' && (
-                                  <Button
-                                    onClick={() => {
-                                      if (
-                                        confirm(
-                                          t(
-                                            'Cancel future renewals?',
-                                            'Annuler les prochains renouvellements ?',
-                                          ),
-                                        )
-                                      )
-                                        execute('cancel', { charge: o.charge })
-                                    }}
-                                  >
-                                    {t('End renewal', 'Arrêter le renouvellement')}
-                                  </Button>
-                                )}
-                              </>
-                            )}
-                          </div>
-                        ))}
+                      <Section title={t('Sales', 'Ventes')}>
+                        <Sales fr={fr} data={sales} />
                       </Section>
                     </>
                   )}
@@ -822,7 +790,8 @@ function groupNames() {
   return [
     ['all', t('All', 'Tout')],
     ['alerts', t('Alerts', 'Alertes')],
-    ['sell', t('Business', 'Ventes')],
+    ['sell', t('Sales blocks', 'Blocs de vente')],
+    ['business', t('Business templates', 'Modèles business')],
     ['chat', t('Interactions', 'Interactions')],
     ['workflows', t('Use cases', 'Cas d’usage')],
     ['community', t('Community', 'Communauté')],

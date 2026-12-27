@@ -1,3 +1,5 @@
+import { Monetization, lockStep } from './business'
+import type { SalesProps } from './sales'
 import { containsCredential } from '../lib/credentials'
 import { Picker, ModelPicker, connectionOptions } from './controls'
 import { useState, useRef, useEffect } from 'react'
@@ -17,6 +19,10 @@ import {
 import {
   block,
   canRestrict,
+  canUnlock,
+  receipt,
+  sells,
+  type Wallet,
   formKinds,
   maxSteps,
   parseQuestion,
@@ -38,6 +44,7 @@ type EditProps = {
   change: (f: Flow) => void
   fr: boolean
   previewOnly?: boolean
+  sales?: SalesProps
   /** Omit to use the server's default without a provider picker. */
   providers?: string[]
   attempt: (fn: () => Promise<any>) => void
@@ -106,7 +113,7 @@ function Rule({
         <button className="row grow ruleTitle" onClick={toggle} aria-expanded={expanded}>
           <Art k={s.kind} />
           <b>{label(s.kind, fr ? 'fr' : 'en')}</b>
-          {s.requires && <span className="pill">{t('Members', 'Membres')}</span>}
+          {s.requires && <span className="pill">{t('Premium', 'Premium')}</span>}
           <ChevronDown size={16} />
         </button>
         {remove && (
@@ -142,7 +149,15 @@ function Rule({
               </Field>
             )}
             {(paid || price) && (
-              <Field title={paid ? 'Telegram Stars' : t('Threshold', 'Seuil')}>
+              <Field
+                title={
+                  s.offer?.pickup
+                    ? s.offer.pickup.currency + t(' · minor units', ' · centimes')
+                    : paid
+                      ? 'Telegram Stars'
+                      : t('Threshold', 'Seuil')
+                }
+              >
                 <input
                   type="number"
                   step={paid ? 1 : 'any'}
@@ -163,24 +178,26 @@ function Rule({
               </Field>
             )}
           </div>
-          <Field
-            title={
-              s.kind === 'script'
-                ? 'JavaScript · text'
-                : s.kind === 'assistant' || s.kind === 'summary'
-                  ? t('Instructions', 'Consignes')
-                  : s.kind === 'quiz'
-                    ? t('Question', 'Question')
-                    : t('Message', 'Message')
-            }
-          >
-            <textarea
-              maxLength={2000}
-              value={s.text}
-              rows={2}
-              onChange={(e) => update({ ...s, text: e.target.value })}
-            />
-          </Field>
+          {!s.offer?.pickup && !s.offer?.credits && (
+            <Field
+              title={
+                s.kind === 'script'
+                  ? 'JavaScript · text'
+                  : s.kind === 'assistant' || s.kind === 'summary'
+                    ? t('Instructions', 'Consignes')
+                    : s.kind === 'quiz'
+                      ? t('Question', 'Question')
+                      : t('Message', 'Message')
+              }
+            >
+              <textarea
+                maxLength={2000}
+                value={s.text}
+                rows={2}
+                onChange={(e) => update({ ...s, text: e.target.value })}
+              />
+            </Field>
+          )}
           {formKinds.includes(s.kind) && (
             <div className="stack">
               {s.questions?.map((q, i) => (
@@ -240,17 +257,16 @@ function Rule({
                 label={t('Who can use this block?', 'Qui a accès à ce bloc ?')}
                 value={s.requires || 'everyone'}
                 onChange={(v) => {
-                  const edited = { ...s }
-                  if (v === 'everyone') delete edited.requires
-                  else edited.requires = v
-                  update(edited)
+                  update(lockStep(s, v === 'everyone' ? undefined : v))
                 }}
                 options={[
                   { value: 'everyone', label: t('Everyone', 'Tout le monde'), icon: 'everyone' },
                   ...memberships.map((m) => ({
                     value: m.id,
                     label:
-                      t('Members only', 'Membres uniquement') +
+                      (m.kind === 'member'
+                        ? t('Members only', 'Membres uniquement')
+                        : t('Purchase', 'Achat')) +
                       ' · ' +
                       m.key +
                       ' · ' +
@@ -283,7 +299,7 @@ function Rule({
               )}
             </small>
           )}
-          {paid && s.kind !== 'channel' && (
+          {paid && s.kind !== 'channel' && !s.offer?.pickup && (
             <small>
               {t(
                 'Only sent after confirmed payment.',
@@ -296,7 +312,7 @@ function Rule({
     </div>
   )
 }
-export function Builder({ flow, change, fr, providers, attempt, previewOnly }: EditProps) {
+export function Builder({ flow, change, fr, providers, attempt, previewOnly, sales }: EditProps) {
   const t = tFor(fr)
   const [view, setView] = useState('flow'),
     [open, setOpen] = useState(flow.steps[0]?.id),
@@ -355,6 +371,7 @@ export function Builder({ flow, change, fr, providers, attempt, previewOnly }: E
         items={[
           ['flow', t('Visual editor', 'Éditeur visuel')],
           ['chat', t('Chat', 'Conversation')],
+          ['business', t('Monetize', 'Revenus')],
         ]}
       />
       {view === 'flow' ? (
@@ -393,7 +410,7 @@ export function Builder({ flow, change, fr, providers, attempt, previewOnly }: E
                 <Rule
                   key={s.id}
                   s={s}
-                  memberships={flow.steps.filter((m) => m.kind === 'member')}
+                  memberships={flow.steps.filter(canUnlock)}
                   inUse={flow.steps.some((m) => m.requires === s.id)}
                   fr={fr}
                   move={(by) => {
@@ -453,6 +470,17 @@ export function Builder({ flow, change, fr, providers, attempt, previewOnly }: E
             </div>
           )}
         </>
+      ) : view === 'business' ? (
+        <Monetization
+          {...{
+            flow,
+            change,
+            fr,
+            attempt,
+            sales,
+            model: providers?.find((v) => v !== 'Local') ?? model,
+          }}
+        />
       ) : (
         <div className="stack surface">
           <h3>{t('Edit in chat', 'Modifier par conversation')}</h3>
@@ -507,6 +535,9 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
     [lines, setLines] = useState<string[][]>([]),
     [paid, setPaid] = useState<string[]>([])
   const records = useRef(new Set<string>())
+  const wallet = useRef<Wallet>({}),
+    usedInvoices = useRef(new Set<string>()),
+    sequence = useRef(0)
   const memory = useRef<Memory>({}),
     history = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -514,7 +545,7 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
     if (el) el.scrollTop = el.scrollHeight
   }, [lines])
   function test(event: Signal) {
-    const result = run(flow, event, memory.current, paid)
+    const result = run(flow, event, memory.current, paid, undefined, wallet.current)
     memory.current = result.memory
     const additions = result.effects.map((e) => {
       if (e.type === 'record' && e.step) {
@@ -542,6 +573,7 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
                 )
               : '[' + e.type + '] ' + t('Preview only', 'Simulation'),
         e.type === 'invoice' ? e.step!.id : 'bot',
+        e.type === 'invoice' ? String(++sequence.current) : '',
       ]
     })
     setLines(
@@ -553,7 +585,13 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
     if (v.trim()) test({ type: 'message', text: v })
   }
   const commands = Array.from(
-    new Set(['/start', ...flow.steps.map((s) => s.key).filter((v) => v.startsWith('/')), '/stop']),
+    new Set([
+      '/start',
+      ...flow.steps.map((s) => s.key).filter((v) => v.startsWith('/')),
+      ...flow.steps.filter((v) => v.offer?.trialDays).map((v) => '/trial ' + v.key.slice(1)),
+      ...(flow.steps.some(sells) ? ['/offers', '/balance', '/terms'] : []),
+      '/stop',
+    ]),
   )
   const form = memory.current.form
   const prompt = form && flow.steps.find((s) => s.id === form.step)?.questions?.[form.answers.length]
@@ -572,6 +610,8 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
             setLines([])
             memory.current = {}
             records.current.clear()
+            wallet.current = {}
+            usedInvoices.current.clear()
             setText('')
           }}
         >
@@ -594,7 +634,7 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
             </Button>
           </div>
         )}
-        {lines.map(([s, side], i) =>
+        {lines.map(([s, side, ticket], i) =>
           side === 'user' || side === 'bot' ? (
             <div className={'bubble ' + (side === 'user' ? 'mine' : '')} key={i}>
               {s}
@@ -603,10 +643,18 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
           ) : (
             <Button
               key={i}
-              disabled={paid.includes(side)}
+              disabled={
+                usedInvoices.current.has(ticket) ||
+                (paid.includes(side) && !flow.steps.find((v) => v.id === side)?.offer?.credits)
+              }
               onClick={() => {
-                setPaid([...paid, side])
-                setLines([...lines, [flow.steps.find((v) => v.id === side)?.text ?? '✓', 'bot']])
+                const offer = flow.steps.find((v) => v.id === side)
+                if (!offer || usedInvoices.current.has(ticket)) return
+                usedInvoices.current.add(ticket)
+                if (offer.offer?.credits)
+                  wallet.current[side] = (wallet.current[side] || 0) + offer.offer.credits
+                if (!offer.offer?.pickup && !paid.includes(side)) setPaid([...paid, side])
+                setLines([...lines, [receipt(offer, fr), 'bot']])
               }}
             >
               {s}
@@ -655,8 +703,25 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
               {t('Trigger', 'Déclencher')} {s.key}
             </button>
           ))}
-        {paid.length > 0 && (
-          <button onClick={() => setPaid([])}>{t('Expire pass', 'Expirer l’accès')}</button>
+        {Object.values(memory.current.business?.trials ?? {}).some((v) => v > Date.now()) && (
+          <button
+            onClick={() => {
+              const business = memory.current.business!
+              business.trials = Object.fromEntries(Object.keys(business.trials!).map((id) => [id, 1]))
+              setLines([...lines, [t('Trial expired', 'Essai expiré'), 'bot']])
+            }}
+          >
+            {t('Expire trial', 'Expirer l’essai')}
+          </button>
+        )}
+        {paid.some((id) => flow.steps.find((v) => v.id === id)?.kind === 'member') && (
+          <button
+            onClick={() =>
+              setPaid(paid.filter((id) => flow.steps.find((v) => v.id === id)?.kind !== 'member'))
+            }
+          >
+            {t('Expire pass', 'Expirer l’accès')}
+          </button>
         )}
       </div>
       <form

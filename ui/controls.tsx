@@ -170,7 +170,8 @@ export function connectionOptions(keys: readonly string[], fr: boolean): Choice[
   const names: Record<string, string> = {
     source: t('Price / stock JSON', 'Prix / stock JSON'),
     channel: t('Private channel', 'Canal privé'),
-    support: t('Stars payment support', 'Assistance paiements Stars'),
+    support: t('Payment support', 'Assistance paiements'),
+    payments: t('Physical payments · BotFather', 'Paiements physiques · BotFather'),
     inbound: t('Incoming webhook', 'Webhook entrant'),
     sheets: 'Google Sheets',
     database: 'PostgREST',

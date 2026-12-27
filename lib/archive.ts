@@ -11,6 +11,7 @@ const files = [
   'engine/LICENSE',
   'engine/catalog.ts',
   'engine/index.ts',
+  'engine/commerce.ts',
   'lib/base.ts',
   'lib/credentials.ts',
   'lib/ai.ts',

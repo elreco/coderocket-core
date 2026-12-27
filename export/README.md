@@ -25,3 +25,9 @@ State is stored in data/core.sqlite. Back up the entire stopped data directory. 
 ## Before delivering a project
 
 The engine has an MIT notice in engine/LICENSE. This preview has no project-wide license for the runner or the ZIP. Review redistribution rights, including those for plugins, sample material and your client content. Environment values are intentionally blank. Never embed credentials in commands, messages or bot.json.
+
+## Optional payments
+
+Digital goods use Telegram Stars. Configure PAYMENT_SUPPORT and check /terms and /paysupport before launch. Use /offers and /balance to review prices and access. A trial requires /trial followed by the offer name. It never initiates a payment. For physical pickup only, configure the payments key of CONNECTORS_JSON with your own BotFather provider token. Never put secrets in bot.json.
+
+The export includes the pricing rules, not your prior order history or Studio. Keep the same durable data directory across upgrades. Reconcile refunds, provider disputes and manual referral shares. See the [merchant guide](https://github.com/elreco/coderocket-core/blob/main/docs/monetization.md).

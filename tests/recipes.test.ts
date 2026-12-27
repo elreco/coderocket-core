@@ -14,9 +14,10 @@ function chat(f: Flow) {
   }
 }
 for (const fr of [false, true])
-  test('ten independent recipes and real effects in ' + (fr ? 'fr' : 'en'), async () => {
+  test('fourteen independent recipes and real effects in ' + (fr ? 'fr' : 'en'), async () => {
     const all = recipes(fr)
-    assert.equal(new Set(all.map((r) => r.slug)).size, 10)
+    assert.equal(new Set(all.map((r) => r.slug)).size, 14)
+    assert.equal(all.filter((r) => r.business).length, 8)
     for (const r of all) {
       const f = r.build()
       assert.notEqual(f.steps[0].id, r.build().steps[0].id)
@@ -45,6 +46,27 @@ for (const fr of [false, true])
           assert.equal(send('/premium')[0].type, 'invoice')
           assert.match(send('/vault', [step.id])[0].text, /UTC/)
           assert.match(send('/vault')[0].text, /premium/)
+          break
+        case 'premium-alerts': {
+          assert.equal(send({ type: 'price', key: 'BTC', value: 72000, text: '' }).length, 0)
+          send('/trial premium')
+          assert.equal(send({ type: 'price', key: 'BTC', value: 72000, text: '' }).length, 1)
+          break
+        }
+        case 'ai-saas':
+          assert.equal(send('First')[0].type, 'ai')
+          assert.equal(send('Second')[0].type, 'ai')
+          assert.match(send('Third')[0].text, /credits/)
+          assert.equal(send('/credits')[0].type, 'invoice')
+          break
+        case 'subscription-content':
+          assert.match(send('/read READER')[0].text, /160/)
+          assert.equal(send({ type: 'schedule', key: '09:00', text: '', id: '1' }, [step.id]).length, 1)
+          break
+        case 'digital-products':
+          assert.equal(send('/buy')[0].type, 'invoice')
+          assert.match(send('/guide')[0].text, /buy/)
+          assert.match(send('/guide', [step.id])[0].text, /10/)
           break
         case 'ai-faq':
           assert.match(send('/hours')[0].text, /UTC/)

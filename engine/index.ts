@@ -1,4 +1,17 @@
 import { z } from 'zod'
+import {
+  canUnlock,
+  commerce,
+  offerSchema,
+  meterSchema,
+  priceLine,
+  sells,
+  validBusiness,
+  type Grant,
+  type Wallet,
+  type Usage,
+} from './commerce'
+export * from './commerce'
 import { block, label, kinds, type Kind, type Locale } from './catalog'
 export * from './catalog'
 export const connectors = ['webhook', 'discord', 'sheets', 'make', 'n8n', 'database', 'rest'] as const
@@ -18,6 +31,8 @@ export const stepSchema = z
     amount: z.number().min(0).max(1e14),
     below: z.boolean(),
     connector: z.enum(connectors),
+    offer: offerSchema.optional(),
+    meter: meterSchema.optional(),
     requires: z.string().uuid().optional(),
     questions: z.array(z.string().trim().min(1).max(240)).min(1).max(8).optional(),
   })
@@ -47,8 +62,11 @@ export const stepSchema = z
       }
     }
     if (s.kind !== 'assistant') check(!!s.key, 'key')
-    if (['member', 'channel', 'shop'].includes(s.kind))
-      check(Number.isInteger(s.amount) && s.amount >= 1 && s.amount <= 10000, 'amount')
+    if (sells(s) || s.kind === 'channel')
+      check(
+        Number.isInteger(s.amount) && s.amount >= 1 && s.amount <= (s.offer?.pickup ? 99999999 : 10000),
+        'amount',
+      )
     if (s.kind === 'schedule') check(/^([01]\d|2[0-3]):[0-5]\d$/.test(s.key), 'time')
     if (s.kind === 'crypto') check(/^[A-Za-z0-9-]{2,40}$/.test(s.key), 'symbol')
   })
@@ -67,12 +85,13 @@ export const scenario = z
       f.steps.every(
         (s) =>
           !s.requires ||
-          (canRestrict(s.kind) && f.steps.some((m) => m.id === s.requires && m.kind === 'member')),
+          (canRestrict(s.kind) && f.steps.some((m) => m.id === s.requires && canUnlock(m))),
       ),
     'Missing membership',
   )
+  .refine((f) => validBusiness(f.steps), 'Invalid offer or usage rule')
 export type Flow = z.infer<typeof scenario>
-export type Step = Flow['steps'][number]
+export type Step = z.infer<typeof stepSchema>
 export function template(k: Kind, l: Locale): Flow {
   return {
     name: label(k, l),
@@ -220,6 +239,7 @@ export type Signal = {
   step?: string
 }
 export type Memory = {
+  business?: Usage
   active?: boolean
   seen?: Record<string, string>
   form?: { step: string; version: string; answers: string[]; until: number }
@@ -228,6 +248,8 @@ export type Effect = {
   type: 'say' | 'delete' | 'invite' | 'invoice' | 'record' | 'ai' | 'forward' | 'script'
   text: string
   step?: Step
+  grant?: Grant
+  code?: string
 }
 export function run(
   flow: Flow,
@@ -235,13 +257,30 @@ export function run(
   state: Memory = {},
   paid: string[] = [],
   referralLink = 'https://t.me/example_bot?start=demo',
+  wallet: Wallet = {},
+  now = Date.now(),
 ) {
   const fr = flow.locale === 'fr',
     t = (en: string, frText: string) => (fr ? frText : en)
   const memory = { ...state, seen: { ...state.seen } },
     effects: Effect[] = []
-  const emit = (text: string, step?: Step, type: Effect['type'] = 'say') =>
+  const business = commerce(flow, memory, paid, wallet, now)
+  const emit = (text: string, step?: Step, type: Effect['type'] = 'say') => {
     effects.push({ type, text: text.slice(0, 3900), step })
+  }
+  function finish() {
+    for (const e of effects) {
+      const s = e.step
+      if (!s || (!s.requires && !s.meter)) continue
+      const check = business.access(s, !(s.questions && e.type === 'say'))
+      if (!check.ok) {
+        e.type = 'say'
+        e.text = check.reason || '/offers'
+        delete e.step
+      } else if (check.grant) e.grant = check.grant
+    }
+    return { memory, effects }
+  }
   const msg = event.type === 'message',
     raw = event.text.trim(),
     cmd = raw.split(/\s/)[0].split('@')[0].toLowerCase()
@@ -250,46 +289,54 @@ export function run(
     if (cmd === '/cancel' && memory.form) {
       delete memory.form
       emit(t('Cancelled.', 'Demande annulée.'))
-      return { memory, effects }
+      return finish()
     }
     delete memory.form
+  }
+  const response = msg && business.command(cmd, raw)
+  if (response) {
+    emit(response)
+    return finish()
   }
   if (msg && cmd === '/stop') {
     memory.active = false
     emit(t('Unsubscribed. Send /start to return.', 'Désabonné. Envoyez /start pour revenir.'))
-    return { memory, effects }
+    return finish()
   }
   if (msg && cmd === '/start') {
     memory.active = true
     const hints = flow.steps
-      .filter((s) => !s.requires || paid.includes(s.requires))
+      .filter((s) => business.access(s).ok)
       .map((s) =>
-        s.kind === 'quiz'
-          ? s.text
-          : ['crypto', 'price', 'stock'].includes(s.kind)
-            ? s.key + (s.below ? ' < ' : ' > ') + s.amount
-            : [
-                  'deal',
-                  'member',
-                  'channel',
-                  'shop',
-                  'contest',
-                  'support',
-                  'referral',
-                  'lead',
-                  'booking',
-                  'forward',
-                  'reply',
-                  'script',
-                ].includes(s.kind)
-              ? s.key + ' · ' + label(s.kind, flow.locale)
-              : '',
+        sells(s)
+          ? priceLine(s, fr)
+          : s.kind === 'quiz'
+            ? s.text
+            : ['crypto', 'price', 'stock'].includes(s.kind)
+              ? s.key + (s.below ? ' < ' : ' > ') + s.amount
+              : [
+                    'deal',
+                    'member',
+                    'channel',
+                    'shop',
+                    'contest',
+                    'support',
+                    'referral',
+                    'lead',
+                    'booking',
+                    'forward',
+                    'reply',
+                    'script',
+                  ].includes(s.kind)
+                ? s.key + ' · ' + label(s.kind, flow.locale)
+                : '',
       )
       .filter(Boolean)
+    if (flow.steps.some(sells)) hints.push('/offers · /balance · /terms · /paysupport')
     emit([flow.welcome, ...hints].join('\n'))
-    return { memory, effects }
+    return finish()
   }
-  if (!msg && !memory.active) return { memory, effects }
+  if (!msg && !memory.active) return finish()
   if (msg) {
     const pending = memory.form
     const s = pending
@@ -304,14 +351,12 @@ export function run(
         (pending && (pending.version !== version || pending.until <= Date.now()))
       ) {
         emit(t('Session ended. Start the command again.', 'Session terminée. Relancez la commande.'))
-        return { memory, effects }
+        return finish()
       }
-      if (s.requires && !paid.includes(s.requires)) {
-        emit(
-          t('For members only. Subscribe with ', 'Réservé aux membres. Abonnez-vous avec ') +
-            flow.steps.find((m) => m.id === s.requires)?.key,
-        )
-        return { memory, effects }
+      const check = business.access(s)
+      if (!check.ok) {
+        emit(check.reason || '/offers')
+        return finish()
       }
       const answers = pending ? [...pending.answers] : []
       const answer = pending ? raw : raw.slice(raw.split(/\s/)[0].length).trim()
@@ -337,21 +382,21 @@ export function run(
         const retry = answer && !valid ? t('Please check your answer. ', 'Vérifiez votre réponse. ') : ''
         emit(retry + prompt + (options.length ? '\n' + options.join(' · ') : '') + '\n/cancel', s)
       }
-      return { memory, effects }
+      return finish()
     }
   }
   for (const s of flow.steps) {
     if (event.step && s.id !== event.step) continue
-    if (s.requires && !paid.includes(s.requires)) {
+    const check = business.access(s)
+    if (!check.ok) {
       delete memory.seen[s.id]
-      if (msg && ((s.kind === 'assistant' && !raw.startsWith('/')) || cmd === s.key.toLowerCase())) {
-        const offer = flow.steps.find((m) => m.id === s.requires)
-        if (offer)
-          emit(
-            t('For members only. Subscribe with ', 'Réservé aux membres. Abonnez-vous avec ') +
-              offer.key,
-          )
-      }
+      if (
+        msg &&
+        ((['assistant', 'quiz'].includes(s.kind) && !raw.startsWith('/')) ||
+          cmd === s.key.toLowerCase() ||
+          raw.toLowerCase() === s.key.toLowerCase())
+      )
+        emit(check.reason || '/offers')
       continue
     }
     const text = s.text.replace(
@@ -407,8 +452,7 @@ export function run(
         break
       case 'member':
       case 'shop':
-        if (paid.includes(s.id)) emit(text, s)
-        else emit(s.amount + ' ⭐', s, 'invoice')
+        effects.push(business.purchase(s, raw))
         break
       case 'booking':
       case 'lead':
@@ -418,7 +462,7 @@ export function run(
       case 'script': {
         const body = raw.slice(s.key.length).trim()
         if (!body && s.kind !== 'contest') {
-          emit(t('Include details after ', 'Ajoutez les détails après ') + s.key, s)
+          emit(t('Include details after ', 'Ajoutez les détails après ') + s.key)
           break
         }
         emit(body, s, s.kind === 'forward' ? 'forward' : s.kind === 'script' ? 'script' : 'record')
@@ -430,5 +474,5 @@ export function run(
         emit(text, s)
     }
   }
-  return { memory, effects }
+  return finish()
 }

@@ -4,7 +4,9 @@
 
 **Build Telegram bots visually or with AI. Test locally. Export real code. Deploy anywhere.**
 
-[**Try the interactive demo**](https://coderocket.app/demo) · [Install with Docker](#quick-start) · [Browse 10 templates](#telegram-bot-templates) · [Français](README.fr.md)
+**Build Telegram bots with AI. Turn them into businesses.** Keep a bot entirely free or use the [Monetization Center](docs/monetization.md) for memberships, one-time purchases and prepaid credits. Core takes no cut of your sales.
+
+[**Try the interactive demo**](https://coderocket.app/demo) · [Install with Docker](#quick-start) · [Browse 14 templates](#telegram-bot-templates) · [Français](README.fr.md)
 
 Drag blocks into place, simulate a Telegram conversation and download a standalone TypeScript project. The demo needs no login, Telegram token or AI key. It uses local rules and sample events. Export before closing your tab.
 
@@ -61,6 +63,10 @@ Choose **Use cases** in the local library. Each copy gets its own block IDs and 
 | [Product Price Tracker](https://coderocket.app/templates/product-price-tracker) | Notify below a target |
 | [Affiliate Marketing Bot](https://coderocket.app/templates/affiliate-marketing) | Disclosed offer and referral link |
 | [AI FAQ Bot](https://coderocket.app/templates/ai-faq) | Fixed commands and an AI fallback |
+| [Premium Alerts Bot](https://coderocket.app/templates/premium-alerts) | Three-day trial and gated BTC alerts |
+| [AI SaaS Bot](https://coderocket.app/templates/ai-saas) | Two free replies per day and prepaid credits |
+| [Digital Products Store](https://coderocket.app/templates/digital-products) | Free sample and one-time unlock |
+| [Subscription Content Bot](https://coderocket.app/templates/subscription-content) | Scheduled posts, recurring pass and referral attribution |
 
 ### Build a conversation
 

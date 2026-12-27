@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { scenario, type Flow } from '../engine'
+import { scenario, unusedPack, type Flow } from '../engine'
 import { ensure } from './base'
 import { isolated, validateConnector } from './connect'
 import { createAI } from './ai'
@@ -83,6 +83,8 @@ export function requirements(flow: Flow) {
     if (s.kind === 'forward') keys.add(s.connector)
     if (['rss', 'summary'].includes(s.kind)) keys.add('rss')
     if (['price', 'stock'].includes(s.kind)) keys.add('source')
+    ensure(!unusedPack(s, flow), 'credits')
+    if (s.offer?.pickup) keys.add('payments')
     if (s.kind === 'channel') keys.add('channel')
     if (s.kind === 'hook') ensure((process.env.INBOUND_SECRET?.length ?? 0) >= 32, 'inbound')
     if (['member', 'shop', 'channel'].includes(s.kind))

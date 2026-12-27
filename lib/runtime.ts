@@ -1,10 +1,10 @@
 import { z } from 'zod'
-import { run, type Signal, type Effect, type Flow, type Memory } from '../engine'
+import { mayDeliver, receipt, run, type Signal, type Effect, type Flow, type Memory } from '../engine'
 import { ensure, hash, Problem } from './base'
 import { Store, type Bot, type Mode } from './store'
 import { Plugins, localAI, tokenFor, connection, requirements } from './extensions'
 import { adapters, readSource } from './connect'
-import { tg, product, invoice, updates } from './telegram'
+import { tg, product, invoice, updates, rights, repeatable, paymentRecord } from './telegram'
 
 const key = z.string().trim().min(1).max(120),
   text = z.string().max(4096)
@@ -57,14 +57,14 @@ export class Runtime {
     return this.verified.get(id)!
   }
   private paid(id: string, chat: string) {
-    return this.store
-      .all(
-        "SELECT step FROM orders WHERE bot=? AND chat=? AND status IN ('active','canceled') AND (expires IS NULL OR expires>?)",
+    return rights(
+      this.store.all(
+        "SELECT step,units,currency FROM orders WHERE bot=? AND chat=? AND status IN ('active','canceled') AND (expires IS NULL OR expires>?)",
         id,
         chat,
         Math.floor(Date.now() / 1000),
-      )
-      .map((r) => String(r.step))
+      ),
+    )
   }
   private queue(bot: Bot, chat: string, effect: Effect, broadcast = false, message?: number) {
     this.store.exec(
@@ -121,7 +121,7 @@ export class Runtime {
           chat,
         )
         const memory: Memory = prev ? JSON.parse(String(prev.memory)) : {}
-        const paid = mode === 'telegram' ? this.paid(id, chat) : []
+        const { paid, wallet } = mode === 'telegram' ? this.paid(id, chat) : { paid: [], wallet: {} }
         const link =
           'https://t.me/' + (b.username || 'local_bot') + '?start=r' + hash(id + chat).slice(0, 24)
         if (
@@ -143,7 +143,7 @@ export class Runtime {
               'ref:' + chat,
             )
         }
-        const result = run(flow, ev, memory, paid, link)
+        const result = run(flow, ev, memory, paid, link, wallet)
         if (!origin?.group)
           db.exec(
             'INSERT OR REPLACE INTO audience VALUES(?,?,?,?)',
@@ -203,7 +203,15 @@ export class Runtime {
       const q = u.pre_checkout_query,
         chat = String(q.from.id),
         s = product(flow, q, chat)
-      const ok = !!s && !this.paid(id, chat).includes(s.id)
+      const ok = !!s && (repeatable(s) || !this.paid(id, chat).paid.includes(s.id))
+      if (ok)
+        db.exec(
+          'INSERT OR IGNORE INTO checkout_terms(bot,chat,payload,snapshot) VALUES(?,?,?,?)',
+          id,
+          chat,
+          q.invoice_payload,
+          JSON.stringify(s),
+        )
       await tg(token, 'answerPreCheckoutQuery', {
         pre_checkout_query_id: q.id,
         ok,
@@ -244,7 +252,17 @@ export class Runtime {
           db.log(id, 'refund')
           return
         }
-        const step = product(flow, paid, chat)
+        const savedTerms = db.get(
+          'SELECT snapshot FROM checkout_terms WHERE bot=? AND chat=? AND payload=?',
+          id,
+          chat,
+          paid.invoice_payload || '',
+        )
+        const step = product(
+          savedTerms ? { ...flow, steps: [JSON.parse(String(savedTerms.snapshot))] } : flow,
+          paid,
+          chat,
+        )
         if (
           !step ||
           !paid.telegram_payment_charge_id ||
@@ -253,18 +271,32 @@ export class Runtime {
           db.log(id, 'payment_review')
           return
         }
+        const referral = db.get(
+          "SELECT chat FROM records WHERE bot=? AND mode='telegram' AND kind='referral' AND value=? AND chat<>? LIMIT 1",
+          id,
+          chat,
+          chat,
+        )
+        const sale = paymentRecord(step, paid, referral ? String(referral.chat) : undefined)
         const saved = db.exec(
-          "INSERT OR IGNORE INTO orders VALUES(?,?,?,?,?,?,'active')",
+          "INSERT OR IGNORE INTO orders(bot,chat,charge,step,amount,expires,status,currency,units,promo,partner,commission,reference,payload,created) VALUES(?,?,?,?,?,?,'active',?,?,?,?,?,?,?,CURRENT_TIMESTAMP)",
           id,
           chat,
           paid.telegram_payment_charge_id,
           step.id,
-          step.amount,
+          sale.amount,
           step.kind === 'member' ? paid.subscription_expiration_date : null,
+          sale.currency,
+          sale.units,
+          sale.promo,
+          sale.partner,
+          sale.commission,
+          sale.reference,
+          paid.invoice_payload,
         )
         if (saved.changes) {
-          this.queue(b, chat, { type: 'say', text: step.text, step })
-          db.log(id, 'payment', step.amount + ' XTR')
+          this.queue(b, chat, { type: 'say', text: receipt(step, flow.locale === 'fr'), step })
+          db.log(id, 'payment', sale.amount + ' ' + sale.currency)
         }
       })
       return
@@ -272,7 +304,13 @@ export class Runtime {
     if (!m.text || m.from?.is_bot) return
     const group = m.chat.type !== 'private'
     if (group && !flow.steps.some((s) => s.kind === 'moderate')) return
-    if (!group && /^\/paysupport(?:@\w+)?(?:\s|$)/i.test(m.text)) {
+    if (
+      !group &&
+      (!/^\/support/.test(m.text) ||
+        (!flow.steps.some((s) => s.key === '/support') &&
+          flow.steps.some((s) => s.kind === 'shop' || s.kind === 'member'))) &&
+      /^\/(?:paysupport|support)(?:@\w+)?(?:\s|$)/i.test(m.text)
+    ) {
       db.transaction(() => {
         if (this.accept(b, ticket))
           this.queue(b, chat, { type: 'say', text: process.env.PAYMENT_SUPPORT || '/help' })
@@ -287,7 +325,7 @@ export class Runtime {
       b.live,
     )
   }
-  async order(id: string, charge: string, refund: boolean) {
+  async order(id: string, charge: string, refund: boolean, external = false) {
     const row = this.store.get(
       "SELECT * FROM orders WHERE bot=? AND charge=? AND status!='refunded'",
       id,
@@ -295,12 +333,13 @@ export class Runtime {
     )
     ensure(row, 'order')
     ensure(refund || (row.status === 'active' && Number(row.expires) * 1000 > Date.now()), 'expired')
-    const token = await this.token(id)
-    await tg(token, refund ? 'refundStarPayment' : 'editUserStarSubscription', {
-      user_id: Number(row.chat),
-      telegram_payment_charge_id: charge,
-      ...(refund ? {} : { is_canceled: true }),
-    })
+    ensure(external ? refund && row.currency !== 'XTR' : row.currency === 'XTR', 'order')
+    if (!external)
+      await tg(await this.token(id), refund ? 'refundStarPayment' : 'editUserStarSubscription', {
+        user_id: Number(row.chat),
+        telegram_payment_charge_id: charge,
+        ...(refund ? {} : { is_canceled: true }),
+      })
     this.store.exec(
       'UPDATE orders SET status=? WHERE bot=? AND charge=?',
       refund ? 'refunded' : 'canceled',
@@ -326,8 +365,9 @@ export class Runtime {
         )
       )
         return false
-      const gate = s && (['member', 'shop'].includes(s.kind) && e.type === 'say' ? s.id : s.requires)
-      return !gate || this.paid(b.id, chat).includes(gate)
+      if (!s?.requires && (!s || !['shop', 'member'].includes(s.kind))) return true
+      const { paid, wallet } = this.paid(b.id, chat)
+      return mayDeliver(e, paid, wallet)
     }
     if (!current()) return
     let body = e.text
@@ -340,7 +380,8 @@ export class Runtime {
     const token = await this.token(b.id)
     if (!current()) return
     const flow = db.flow(b.id, b.live!)
-    if (e.type === 'invoice') await invoice(token, chat, s!, flow)
+    if (e.type === 'invoice')
+      await invoice(token, chat, s!, flow, e.code, s?.offer?.pickup ? connection('payments') : undefined)
     else if (e.type === 'delete')
       await tg(token, 'deleteMessage', { chat_id: chat, message_id: p.message })
     else if (e.type === 'invite') {

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased · Build & Monetize
+
+- Optional Monetization Center with trials, digital unlocks, renewable Stars passes, metered features, promotions and referrals. [Read the seller guide](docs/monetization.md).
+- Added four workflows and a business collection of eight. Free projects keep the same engine, export and hosting options.
+- Added aggregate AI suggestions and conversation edits. Test purchases stay in the simulator.
+- SQLite upgrades existing Stars orders in place. Back up the data volume before updating and keep bot identities and feature IDs stable. No license change.
+
 ## 0.2.0-beta.1 · 2026-12-27
 
 Public preview for evaluation. [Read the license coverage](docs/licensing.md) before distributing Core or an exported project. No license change accompanies this release.

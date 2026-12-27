@@ -4,6 +4,7 @@ type Rule = [Kind, Partial<Step>]
 export type Recipe = {
   slug: string
   title: string
+  business?: string
   summary: string
   example: string
   setup: string
@@ -15,6 +16,40 @@ export type Recipe = {
 export function recipes(fr: boolean): Recipe[] {
   const locale = fr ? 'fr' : 'en'
   const t = (en: string, french: string) => (fr ? french : en)
+  const models: Record<string, string> = {
+    'lead-generation': t(
+      'Qualify prospects for a paid service. Collect consent before a follow-up. No payment is taken in this form.',
+      'Qualifiez les demandes pour une prestation payante. Demandez l’accord avant une relance. Le formulaire ne prélève rien.',
+    ),
+    'paid-telegram-community': t(
+      'Charge 125 Stars every 30 days for a private command inside the bot. Use a paid channel block instead for Telegram-managed channel access.',
+      'Demandez 125 Stars tous les 30 jours pour une commande privée dans le bot. Pour un canal géré par Telegram, utilisez le bloc Canal payant.',
+    ),
+    'appointment-booking': t(
+      'Turn free reservations into in-person appointments. Collect payment on site. A reservation is not a payment.',
+      'Transformez les réservations gratuites en rendez-vous physiques. Encaissez sur place. Une réservation ne vaut pas paiement.',
+    ),
+    'affiliate-marketing': t(
+      'Disclose your partner link and replace the example with an approved physical product. The merchant attributes and pays sales separately.',
+      'Indiquez le lien affilié et remplacez l’exemple par un produit physique autorisé. Le marchand attribue et règle les ventes séparément.',
+    ),
+    'premium-alerts': t(
+      'Leave the sample public. Offer a three-day trial, then charge 150 Stars every 30 days for live alerts.',
+      'Laissez l’exemple gratuit. Proposez un essai de trois jours, puis facturez les alertes 150 Stars tous les 30 jours.',
+    ),
+    'ai-saas': t(
+      'Include two responses a day. Sell top-ups of 20 credits for 100 Stars. Compare your AI costs with the price per response.',
+      'Offrez deux réponses par jour. Vendez des recharges de 20 crédits pour 100 Stars. Comparez le coût IA au prix par réponse.',
+    ),
+    'digital-products': t(
+      'Sell an original checklist for 80 Stars. Buyers can retrieve it again without paying twice.',
+      'Vendez une checklist originale pour 80 Stars. Les clients peuvent la retrouver sans repayer.',
+    ),
+    'subscription-content': t(
+      'Publish a free excerpt and a paid daily lesson. Offer a 20% discount with READER, including renewals.',
+      'Diffusez un extrait gratuit et une leçon quotidienne payante. Le code READER accorde 20 % de réduction, renouvellements inclus.',
+    ),
+  }
   function recipe(
     slug: string,
     title: string,
@@ -26,6 +61,7 @@ export function recipes(fr: boolean): Recipe[] {
   ): Recipe {
     return {
       slug,
+      business: models[slug],
       title,
       summary,
       example,
@@ -34,7 +70,10 @@ export function recipes(fr: boolean): Recipe[] {
       build() {
         const steps = rules.map(([kind, patch]) => ({ ...block(kind, locale), ...patch }))
         for (const step of steps)
-          if (step.requires === 'membership') step.requires = steps.find((s) => s.kind === 'member')!.id
+          if (step.requires === 'membership' || step.requires === 'purchase')
+            step.requires = steps.find(
+              (s) => s.kind === (step.requires === 'purchase' ? 'shop' : 'member'),
+            )!.id
         return scenario.parse({ name: title, locale, welcome, steps })
       },
     }
@@ -401,6 +440,198 @@ export function recipes(fr: boolean): Recipe[] {
           text: t(
             'Answer only from these facts. Opening hours are Mon–Fri 09:00–17:00 UTC. Returns start by emailing the shop an order number. For other questions say you do not know.',
             'Utilisez uniquement ces informations. Ouvert du lundi au vendredi de 9 h à 17 h UTC. Pour un retour, envoyez le numéro de commande à la boutique par e-mail. Sinon indiquez que vous ne savez pas.',
+          ),
+        },
+      ],
+    ),
+    recipe(
+      'premium-alerts',
+      t('Premium Alerts Bot', 'Bot d’alertes premium'),
+      t(
+        'Show a sample and let members try Bitcoin price alerts before subscribing.',
+        'Affichez un exemple et laissez les membres essayer les alertes Bitcoin avant de s’abonner.',
+      ),
+      t(
+        'Use /sample, /trial premium and trigger BTC twice. Expire the trial to test the paywall.',
+        'Essayez /sample, /trial premium et déclenchez BTC deux fois. Expirez l’essai pour tester le blocage.',
+      ),
+      t(
+        'Choose a threshold, set your terms and add a payment support contact. CoinGecko provides prices.',
+        'Réglez le seuil, les conditions et le contact de paiement. CoinGecko fournit les cours.',
+      ),
+      t(
+        'See /sample. Start a free trial with /trial premium or subscribe with /premium.',
+        'Exemple avec /sample. Essai gratuit avec /trial premium ou abonnement avec /premium.',
+      ),
+      [
+        'member',
+        {
+          key: '/premium',
+          amount: 150,
+          offer: { trialDays: 3 },
+          text: t(
+            'Your alerts are active. Send /start to follow prices.',
+            'Vos alertes sont actives. Envoyez /start pour suivre les prix.',
+          ),
+        },
+      ],
+      [
+        'reply',
+        {
+          key: '/sample',
+          text: t('Example alert · BTC crossed your threshold.', 'Exemple · BTC a franchi votre seuil.'),
+        },
+      ],
+      ['crypto', { key: 'BTC', amount: 70000, requires: 'membership' }],
+    ),
+    recipe(
+      'ai-saas',
+      t('AI SaaS Bot', 'Bot SaaS IA'),
+      t(
+        'Offer a writing assistant with free daily replies and prepaid usage.',
+        'Proposez un assistant de rédaction avec des réponses gratuites et des crédits prépayés.',
+      ),
+      t(
+        'Ask three questions, buy a pack with /credits and check /balance after the next reply.',
+        'Posez trois questions, achetez un pack avec /credits et vérifiez /balance après la réponse suivante.',
+      ),
+      t(
+        'Set your AI key and support contact. The simulator never calls an AI service.',
+        'Configurez la clé IA et le support. Le simulateur ne contacte aucun service IA.',
+      ),
+      t(
+        'Two edits per day are free. Use /credits for 20 more or /balance to check your credits.',
+        'Deux corrections par jour sont offertes. Utilisez /credits pour en ajouter 20 ou /balance pour voir le solde.',
+      ),
+      [
+        'shop',
+        {
+          key: '/credits',
+          amount: 100,
+          offer: { credits: 20 },
+          text: t('Credit pack', 'Pack de crédits'),
+        },
+      ],
+      [
+        'assistant',
+        {
+          text: t(
+            'Improve the clarity of the submitted text. Return one revised paragraph.',
+            'Améliore la clarté du texte reçu. Renvoie un paragraphe révisé.',
+          ),
+          requires: 'purchase',
+          meter: { free: 2, cost: 1, daily: 100 },
+        },
+      ],
+    ),
+    recipe(
+      'digital-products',
+      t('Digital Products Store', 'Boutique numérique'),
+      t(
+        'Sell a launch checklist in Stars with a public preview and permanent access.',
+        'Vendez une checklist de lancement en Stars avec un extrait gratuit et un accès permanent.',
+      ),
+      t(
+        'Use /preview, /buy and /guide. Reopen /guide after payment.',
+        'Testez /preview, /buy et /guide. Rouvrez /guide après le paiement.',
+      ),
+      t(
+        'Replace the checklist with your original content. Add purchase terms and payment support.',
+        'Remplacez la checklist par votre contenu original. Ajoutez vos conditions et le support de paiement.',
+      ),
+      t(
+        'Try /preview. Buy once with /buy, then reopen /guide anytime.',
+        'Testez /preview. Un achat via /buy permet de rouvrir /guide à volonté.',
+      ),
+      [
+        'shop',
+        {
+          key: '/buy',
+          amount: 80,
+          text: t('Your checklist is ready. Open /guide.', 'Votre checklist est prête. Ouvrez /guide.'),
+        },
+      ],
+      [
+        'reply',
+        {
+          key: '/preview',
+          text: t(
+            'First step · Identify one problem your bot solves.',
+            'Première étape · Identifiez un problème que résout votre bot.',
+          ),
+        },
+      ],
+      [
+        'reply',
+        {
+          key: '/guide',
+          requires: 'purchase',
+          text: t(
+            'Launch checklist · Define an audience. Test /start. Try a refund. Prepare support. Monitor the first 10 sessions.',
+            'Checklist · Définir une cible. Tester /start. Vérifier un remboursement. Préparer le support. Suivre les 10 premières sessions.',
+          ),
+        },
+      ],
+    ),
+    recipe(
+      'subscription-content',
+      t('Subscription Content Bot', 'Bot de contenu sur abonnement'),
+      t(
+        'Offer public reading samples and schedule a lesson for paying readers.',
+        'Proposez des extraits et programmez une leçon pour les lecteurs abonnés.',
+      ),
+      t(
+        'Try /sample, /read READER and the scheduled event. Expire access and try again.',
+        'Essayez /sample, /read READER et la publication programmée. Expirez l’accès et réessayez.',
+      ),
+      t(
+        'Set a UTC time and update your lesson before each publication. Configure payment support.',
+        'Fixez une heure UTC et actualisez le contenu avant chaque envoi. Configurez le support.',
+      ),
+      t(
+        'Read /sample. Subscribe with /read READER for 20% off each period. Share with /invite.',
+        'Lisez /sample. Abonnez-vous avec /read READER pour économiser 20 % par période. Invitez avec /invite.',
+      ),
+      [
+        'member',
+        {
+          key: '/read',
+          amount: 200,
+          offer: { promo: { code: 'READER', percent: 20 }, commission: 10 },
+          text: t(
+            'Your next lesson arrives at 09:00 UTC.',
+            'Votre prochaine leçon arrivera à 09 h UTC.',
+          ),
+        },
+      ],
+      [
+        'reply',
+        {
+          key: '/sample',
+          text: t(
+            'Sample · Start your message with the reader’s question.',
+            'Extrait · Commencez par la question du lecteur.',
+          ),
+        },
+      ],
+      [
+        'schedule',
+        {
+          key: '09:00',
+          requires: 'membership',
+          text: t(
+            'Today’s exercise · Write your first paragraph in 25 words.',
+            'Exercice du jour · Rédigez votre introduction en 25 mots.',
+          ),
+        },
+      ],
+      [
+        'referral',
+        {
+          key: '/invite',
+          text: t(
+            'Invite a reader · I may receive a share of purchases. {link}',
+            'Invitez un lecteur · Je peux recevoir une part des achats. {link}',
           ),
         },
       ],

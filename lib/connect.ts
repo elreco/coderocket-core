@@ -100,6 +100,8 @@ const sheet = z.object({
   range: z.string().max(120).default('A:C'),
 })
 export function validateConnector(kind: string, secret: string) {
+  if (kind === 'payments')
+    return ensure(/^\d{4,18}:(TEST|LIVE):[\w-]{10,200}$/.test(secret), 'connector')
   if (kind === 'support' && /^@[a-zA-Z][a-zA-Z0-9_]{4,31}$/.test(secret)) return
   if (kind === 'support') ensure(secret.length <= 350, 'support')
   if (kind === 'channel') return ensure(/^-100[0-9]{5,16}$/.test(secret), 'channel')
