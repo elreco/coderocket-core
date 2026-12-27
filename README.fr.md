@@ -1,4 +1,4 @@
-[English](README.md) · [Connecteurs](docs/connectors.md) · [Vérifications](docs/verification.md)
+[Site](https://coderocket.app/fr/core) · [English](README.md) · [Connecteurs](docs/connectors.md) · [Vérifications](docs/verification.md)
 
 # CodeRocket Core · Créer et auto-héberger un bot Telegram
 
@@ -8,9 +8,11 @@ Créez un bot avec des blocs visuels ou votre propre clé IA, simulez une conver
 
 ## Démarrage avec Docker
 
-Installez Docker et Compose v2.24 ou supérieur. Dans le dossier de ce fichier, lancez
+Installez Docker et Compose v2.24 ou supérieur. Clonez le dépôt et lancez le studio.
 
 ```sh
+git clone https://github.com/elreco/coderocket-core.git
+cd coderocket-core
 docker compose up --build -d
 docker compose ps
 ```

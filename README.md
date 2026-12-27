@@ -4,15 +4,19 @@
 
 **Create a Telegram bot visually, test it offline and export a standalone TypeScript project.** Start with a template or describe an idea. Drag blocks into place, preview messages in a Telegram simulator and restore previous versions. Run the bot on your own machine with Docker.
 
-[Quick start](#quick-start) · [Connect Telegram](#connect-telegram) · [Export](#run-an-exported-bot) · [Connectors](docs/connectors.md) · [Verification](docs/verification.md) · [Français](README.fr.md)
+[![Core verification](https://github.com/elreco/coderocket-core/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/elreco/coderocket-core/actions/workflows/verify.yml)
+
+[Website](https://coderocket.app/core) · [Quick start](#quick-start) · [Connect Telegram](#connect-telegram) · [Export](#run-an-exported-bot) · [Connectors](docs/connectors.md) · [Verification](docs/verification.md) · [Français](README.fr.md)
 
 Core needs no CodeRocket account, subscription or cloud endpoint. You control the host, tokens and data. Local rules, version history and the simulator work without API keys. Your hosting and any external API usage are your responsibility.
 
 ## Quick start
 
-Install Docker with Compose v2.24 or newer. From the directory containing this README run
+Install Docker with Compose v2.24 or newer. Clone the repository and start the studio.
 
 ```sh
+git clone https://github.com/elreco/coderocket-core.git
+cd coderocket-core
 docker compose up --build -d
 docker compose ps
 ```
