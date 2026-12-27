@@ -399,7 +399,6 @@ function Playground() {
           />
           <section className="previewPanel stack">
             <Simulator
-              key={JSON.stringify(flow)}
               flow={flow}
               fr={fr}
               onSimulate={() => {

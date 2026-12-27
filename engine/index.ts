@@ -274,6 +274,8 @@ export type Effect = {
   step?: Step
   grant?: Grant
   code?: string
+  // Only from a validated question. An empty list clears a previous reply keyboard.
+  choices?: string[]
 }
 // Use elapsed time rather than counting polls. A delayed poll can deliver one
 // current report, never a burst of missed messages or fabricated history.
@@ -353,6 +355,17 @@ export function run(
         e.text = check.reason || '/offers'
         delete e.step
       } else if (check.grant) e.grant = check.grant
+    }
+    if (event.type === 'message' && (state.form || memory.form)) {
+      const answer = effects.find((e) => e.type === 'say' || e.type === 'record' || e.type === 'forward')
+      if (answer) {
+        const form = memory.form
+        const line =
+          form && answer.step?.id === form.step
+            ? answer.step.questions?.[form.answers.length]
+            : undefined
+        answer.choices = line ? parseQuestion(line).options : []
+      }
     }
     return { memory, effects }
   }

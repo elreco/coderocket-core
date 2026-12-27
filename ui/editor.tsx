@@ -1,8 +1,11 @@
+import { BlockLibrary, EditIssue, ruleSummary, useEditHistory, newStep } from './guidance'
+import { QuestionEditor } from './questions'
+import { MessageCircle, Bot, Play, MessagesSquare } from 'lucide-react'
 import { Monetization, lockStep } from './business'
 import type { SalesProps } from './sales'
 import { containsCredential } from '../lib/credentials'
 import { Picker, ModelPicker, connectionOptions } from './controls'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import { DndContext, closestCenter, useSensor, useSensors, PointerSensor } from '@dnd-kit/core'
 import { useSortable, SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -17,7 +20,6 @@ import {
   CheckCheck,
 } from 'lucide-react'
 import {
-  block,
   canRestrict,
   canUnlock,
   receipt,
@@ -27,7 +29,6 @@ import {
   maxSteps,
   parseQuestion,
   label,
-  kinds,
   connectors,
   run,
   localBuild,
@@ -45,6 +46,7 @@ type EditProps = {
   change: (f: Flow) => void
   fr: boolean
   previewOnly?: boolean
+  viewKey?: string
   sales?: SalesProps
   /** Omit to use the server's default without a provider picker. */
   providers?: string[]
@@ -123,6 +125,18 @@ function Rule({
   const t = tFor(fr),
     price = ['price', 'stock', 'crypto'].includes(s.kind),
     paid = ['member', 'channel', 'shop'].includes(s.kind)
+  const copy = useRef<HTMLTextAreaElement>(null)
+  function insert(value: string) {
+    const field = copy.current
+    if (!field) return
+    const a = field.selectionStart,
+      b = field.selectionEnd
+    const text = field.value.slice(0, a) + value + field.value.slice(b)
+    if (text.length > 2000) return
+    update({ ...s, text })
+    field.focus()
+    requestAnimationFrame(() => field.setSelectionRange(a + value.length, a + value.length))
+  }
   const keyLabel = price
     ? t('Symbol or item key', 'Symbole ou référence')
     : s.kind === 'schedule'
@@ -137,6 +151,7 @@ function Rule({
   return (
     <div
       className={'surface rule' + (isDragging ? ' dragging' : '')}
+      id={'block-' + s.id}
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
@@ -159,7 +174,10 @@ function Rule({
         </button>
         <button className="row grow ruleTitle" onClick={toggle} aria-expanded={expanded}>
           <Art k={s.kind} />
-          <b>{label(s.kind, fr ? 'fr' : 'en')}</b>
+          <span className="crRuleLabel">
+            <b>{label(s.kind, fr ? 'fr' : 'en')}</b>
+            <small>{ruleSummary(s, fr)}</small>
+          </span>
           {s.requires && <span className="pill">{t('Premium', 'Premium')}</span>}
           <ChevronDown size={16} />
         </button>
@@ -175,6 +193,8 @@ function Rule({
             {s.kind !== 'assistant' && (
               <Field title={keyLabel}>
                 <input
+                  data-part="key"
+                  required
                   value={s.key}
                   maxLength={120}
                   type={s.kind === 'schedule' ? 'time' : 'text'}
@@ -227,6 +247,8 @@ function Rule({
                   type="number"
                   step={paid ? 1 : 'any'}
                   min={paid ? 1 : 0}
+                  data-part="amount"
+                  required
                   value={s.amount}
                   onChange={(e) => update({ ...s, amount: Number(e.target.value) })}
                 />
@@ -286,6 +308,9 @@ function Rule({
             >
               <textarea
                 maxLength={2000}
+                data-part="text"
+                ref={copy}
+                required
                 value={s.text}
                 rows={2}
                 onChange={(e) => update({ ...s, text: e.target.value })}
@@ -294,42 +319,7 @@ function Rule({
           )}
           {formKinds.includes(s.kind) && (
             <div className="stack">
-              {s.questions?.map((q, i) => (
-                <div key={i} className="row">
-                  <label className="grow field">
-                    {t('Question', 'Question')} {i + 1}
-                    <input
-                      value={q}
-                      maxLength={240}
-                      placeholder={t('Service? | Design | Support', 'Service ? | Design | Assistance')}
-                      onChange={(e) =>
-                        update({
-                          ...s,
-                          questions: s.questions!.map((prev, j) => (i === j ? e.target.value : prev)),
-                        })
-                      }
-                    />
-                  </label>
-                  <IconButton
-                    label={t('Remove question', 'Retirer la question') + ' ' + (i + 1)}
-                    onClick={() => {
-                      const edited = { ...s, questions: s.questions!.filter((_, j) => j !== i) }
-                      if (!edited.questions.length) update({ ...s, questions: undefined })
-                      else update(edited)
-                    }}
-                  >
-                    <Trash2 />
-                  </IconButton>
-                </div>
-              ))}
-              {!!s.questions?.length && (
-                <small>
-                  {t(
-                    'Separate choices with | or leave the answer open. /cancel stops the conversation.',
-                    'Séparez les choix par | ou laissez une réponse libre. /cancel annule la demande.',
-                  )}
-                </small>
-              )}
+              <QuestionEditor step={s} update={update} fr={fr} />
               {(s.questions?.length || 0) < (s.kind === 'booking' ? 1 : 8) && (
                 <Button
                   onClick={() =>
@@ -381,9 +371,15 @@ function Rule({
             </small>
           )}
           {price && (
-            <small>
-              {t('Variables', 'Variables')} · {'{key} · {value}'}
-            </small>
+            <div className="crChips">
+              <small>{t('Insert in message', 'Insérer dans le message')}</small>
+              <button type="button" onClick={() => insert('{key}')}>
+                + {t('Item', 'Référence')}
+              </button>
+              <button type="button" onClick={() => insert('{value}')}>
+                + {t('Value', 'Valeur')}
+              </button>
+            </div>
           )}
           {s.kind === 'channel' && (
             <small>
@@ -406,73 +402,156 @@ function Rule({
     </div>
   )
 }
-export function Builder({ flow, change, fr, providers, attempt, previewOnly, sales }: EditProps) {
+export function Builder({
+  flow,
+  change: write,
+  fr,
+  providers,
+  attempt,
+  previewOnly,
+  sales,
+  viewKey,
+}: EditProps) {
   const t = tFor(fr)
-  const [view, setView] = useState('flow'),
+  const { change, controls } = useEditHistory(flow, write, fr, !previewOnly)
+  const [view, select] = useState(() => {
+      try {
+        const v = viewKey && sessionStorage.getItem('cr.view.' + viewKey)
+        if (v === 'business' || v === 'chat') return v as string
+      } catch {}
+      return 'flow'
+    }),
     [open, setOpen] = useState(flow.steps[0]?.id),
-    [picker, setPicker] = useState(false),
+    [thinking, think] = useState(false),
     [instruction, setInstruction] = useState(''),
     [thread, setThread] = useState<string[]>([]),
     [model, setModel] = useState(providers?.[0])
+  const editor = useRef<HTMLDivElement>(null)
+  const latest = useRef(flow)
+  useLayoutEffect(() => {
+    latest.current = flow
+  }, [flow])
+  function setView(v: string) {
+    select(v)
+    try {
+      if (viewKey) sessionStorage.setItem('cr.view.' + viewKey, v)
+    } catch {}
+  }
+  function focusBlock(s?: Step, key = '') {
+    setOpen(s?.id ?? '')
+    requestAnimationFrame(() => {
+      const box = s ? document.getElementById('block-' + s.id) : editor.current
+      const part = ['symbol', 'time'].includes(key) ? 'key' : key
+      const target =
+        box?.querySelector<HTMLElement>('[data-part="' + part + '"]') ??
+        box?.querySelector<HTMLElement>('.ruleTitle, [data-part=name]')
+      target?.focus({ preventScroll: true })
+      target?.scrollIntoView({ block: 'center' })
+    })
+  }
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
   function chat() {
-    if (!instruction.trim()) return
+    if (!instruction.trim() || thinking) return
     attempt(async () => {
-      if (containsCredential([instruction, flow])) throw new Error('credential')
-      const updated =
-        model === 'Local'
-          ? localBuild(instruction, flow.locale, flow)
-          : await api('generate', { flow, prompt: instruction, locale: flow.locale, provider: model })
-      if (JSON.stringify(flow) === JSON.stringify(updated)) {
+      think(true)
+      try {
+        if (containsCredential([instruction, flow])) throw new Error('credential')
+        const updated =
+          model === 'Local'
+            ? localBuild(instruction, flow.locale, flow)
+            : await api('generate', { flow, prompt: instruction, locale: flow.locale, provider: model })
+        if (latest.current !== flow) {
+          setThread([
+            ...thread,
+            instruction,
+            t(
+              'Your draft changed while I was working. Review it and try again.',
+              'Le brouillon a changé entre-temps. Vérifiez-le puis réessayez.',
+            ),
+          ])
+          return
+        }
+        if (JSON.stringify(flow) === JSON.stringify(updated)) {
+          setThread([
+            ...thread,
+            instruction,
+            t(
+              'No change detected. Try “above 80000” or “add quiz”.',
+              'Aucune modification. Essayez « au-dessus de 80000 » ou « ajoute quiz ».',
+            ),
+          ])
+          return
+        }
+        change(updated)
+        setOpen(updated.steps[0]?.id)
         setThread([
           ...thread,
           instruction,
-          t(
-            'No change detected. Try “above 80000” or “add quiz”.',
-            'Aucune modification. Essayez « au-dessus de 80000 » ou « ajoute quiz ».',
-          ),
+          updated.name +
+            ' · ' +
+            updated.steps
+              .map(
+                (s: Step) =>
+                  label(s.kind, flow.locale) +
+                  ' ' +
+                  s.key +
+                  (['crypto', 'price', 'stock'].includes(s.kind)
+                    ? (s.below ? ' < ' : ' > ') + s.amount
+                    : ''),
+              )
+              .join(', '),
         ])
-        return
+        setInstruction('')
+      } finally {
+        think(false)
       }
-      change(updated)
-      setOpen(updated.steps[0]?.id)
-      setThread([
-        ...thread,
-        instruction,
-        updated.name +
-          ' · ' +
-          updated.steps
-            .map(
-              (s: Step) =>
-                label(s.kind, flow.locale) +
-                ' ' +
-                s.key +
-                (['crypto', 'price', 'stock'].includes(s.kind)
-                  ? (s.below ? ' < ' : ' > ') + s.amount
-                  : ''),
-            )
-            .join(', '),
-      ])
-      setInstruction('')
     })
   }
   return (
-    <div className="stack builder">
-      <Tabs
-        name={t('Editing mode', 'Mode d’édition')}
-        selected={view}
-        onSelect={setView}
-        items={[
-          ['flow', t('Visual editor', 'Éditeur visuel')],
-          ['chat', t('Chat', 'Conversation')],
-          ['business', t('Monetize', 'Revenus')],
-        ]}
+    <div className="stack builder" ref={editor}>
+      <div className="crModes">
+        <Tabs
+          name={t('Editing mode', 'Mode d’édition')}
+          selected={view}
+          onSelect={setView}
+          items={[
+            ['flow', t('Visual editor', 'Éditeur visuel')],
+            ['chat', t('Chat', 'Conversation')],
+            ['business', t('Monetize', 'Revenus')],
+          ]}
+        />
+        {controls}
+      </div>
+      <EditIssue
+        flow={flow}
+        fr={fr}
+        fix={(step, business, key) => {
+          setView(business ? 'business' : 'flow')
+          if (!business) focusBlock(step, key)
+          else requestAnimationFrame(() => editor.current?.scrollIntoView({ block: 'start' }))
+        }}
       />
       {view === 'flow' ? (
         <>
-          <div className="surface stack">
+          <div className="surface stack crIntroBlock">
+            <div className="crBlockCap">
+              <span>
+                <MessageCircle size={18} />
+              </span>
+              <div>
+                <b>{t('First impression', 'Premier contact')}</b>
+                <small>
+                  {t(
+                    'What people see when they press Start.',
+                    'Ce que les visiteurs voient en appuyant sur Démarrer.',
+                  )}
+                </small>
+              </div>
+            </div>
             <Field title={t('Bot name', 'Nom du bot')}>
               <input
+                data-part="name"
+                required
                 value={flow.name}
                 maxLength={60}
                 onChange={(e) => change({ ...flow, name: e.target.value })}
@@ -482,6 +561,8 @@ export function Builder({ flow, change, fr, providers, attempt, previewOnly, sal
               <textarea
                 maxLength={1200}
                 rows={2}
+                data-part="welcome"
+                required
                 value={flow.welcome}
                 onChange={(e) => change({ ...flow, welcome: e.target.value })}
               />
@@ -528,14 +609,16 @@ export function Builder({ flow, change, fr, providers, attempt, previewOnly, sal
               ))}
             </SortableContext>
           </DndContext>
-          <Button
+          <BlockLibrary
+            fr={fr}
+            previewOnly={previewOnly}
             disabled={flow.steps.length >= maxSteps}
-            aria-expanded={picker}
-            onClick={() => setPicker(!picker)}
-          >
-            <Plus />
-            {t('Add block', 'Ajouter un bloc')}
-          </Button>
+            add={(kind) => {
+              const step = newStep(kind, flow)
+              change({ ...flow, steps: [...flow.steps, step] })
+              focusBlock(step)
+            }}
+          />
           {flow.steps.length >= maxSteps && (
             <small>
               {t(
@@ -543,27 +626,6 @@ export function Builder({ flow, change, fr, providers, attempt, previewOnly, sal
                 'Ce scénario a atteint la limite technique de 24 blocs.',
               )}
             </small>
-          )}
-          {picker && (
-            <div className="picker surface">
-              {kinds
-                .filter((k) => !previewOnly || k !== 'script')
-                .map((k) => (
-                  <button
-                    key={k}
-                    className="row"
-                    onClick={() => {
-                      const s = block(k, flow.locale)
-                      change({ ...flow, steps: [...flow.steps, s] })
-                      setOpen(s.id)
-                      setPicker(false)
-                    }}
-                  >
-                    <Art k={k} />
-                    {label(k, flow.locale)}
-                  </button>
-                ))}
-            </div>
           )}
         </>
       ) : view === 'business' ? (
@@ -579,7 +641,12 @@ export function Builder({ flow, change, fr, providers, attempt, previewOnly, sal
         />
       ) : (
         <div className="stack surface">
-          <h3>{t('Edit in chat', 'Modifier par conversation')}</h3>
+          <div className="crBlockCap">
+            <span>
+              <MessagesSquare size={18} />
+            </span>
+            <b>{t('Edit in chat', 'Modifier par conversation')}</b>
+          </div>
           <p>
             {model === 'Local'
               ? t(
@@ -591,6 +658,26 @@ export function Builder({ flow, change, fr, providers, attempt, previewOnly, sal
                   'Vérifiez les modifications dans l’éditeur visuel avant de sauvegarder.',
                 )}
           </p>
+          {!thread.length && (
+            <div className="crChips">
+              {[
+                t('Write a shorter welcome', 'Raccourcis le message d’accueil'),
+                t('Add a quiz', 'Ajoute un quiz'),
+                t('Add a contact form', 'Ajoute un formulaire de contact'),
+              ].map((idea) => (
+                <button
+                  key={idea}
+                  type="button"
+                  onClick={() => {
+                    setInstruction(idea)
+                    editor.current?.querySelector('textarea')?.focus()
+                  }}
+                >
+                  {idea}
+                </button>
+              ))}
+            </div>
+          )}
           {thread.map((m, i) => (
             <div key={i} className={'bubble ' + (i % 2 ? '' : 'mine')}>
               {m}
@@ -599,10 +686,16 @@ export function Builder({ flow, change, fr, providers, attempt, previewOnly, sal
           <Field title={t('Describe a change', 'Décrire une modification')}>
             <textarea
               rows={3}
+              placeholder={t(
+                'For example, welcome new members in two sentences…',
+                'Par exemple, accueille les membres en deux phrases…',
+              )}
+              maxLength={6000}
+              disabled={thinking}
               value={instruction}
               onChange={(e) => setInstruction(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault()
                   chat()
                 }
@@ -615,8 +708,8 @@ export function Builder({ flow, change, fr, providers, attempt, previewOnly, sal
             ) : (
               <span />
             )}
-            <Button tone="ink" onClick={chat}>
-              {t('Apply', 'Appliquer')}
+            <Button tone="ink" onClick={chat} disabled={thinking || !instruction.trim()}>
+              {thinking ? t('Updating…', 'Modification…') : t('Apply', 'Appliquer')}
               <ArrowRight />
             </Button>
           </div>
@@ -650,7 +743,36 @@ export function Simulator({
     const el = history.current
     if (el) el.scrollTop = el.scrollHeight
   }, [lines])
+  const [hint, setHint] = useState('')
+  const config = JSON.stringify([flow.welcome, flow.steps, flow.locale])
+  const prior = useRef(config)
+  function reset() {
+    setPaid([])
+    setLines([])
+    memory.current = {}
+    clock.current = null
+    setSamples({})
+    records.current.clear()
+    wallet.current = {}
+    usedInvoices.current.clear()
+    setText('')
+    setHint('')
+  }
+  useLayoutEffect(() => {
+    // Preserve the preview shell, focus and name-only changes. Never replay effects after editing.
+    if (prior.current === config) return
+    prior.current = config
+    if (!lines.length) return
+    reset()
+    setHint(t('Draft updated. Start a fresh test.', 'Brouillon modifié. Relancez le test.'))
+  }, [config])
   function test(event: Signal) {
+    if (!scenario.safeParse(flow).success) {
+      setHint(
+        t('Fix the highlighted fields before testing.', 'Corrigez les champs signalés avant le test.'),
+      )
+      return
+    }
     onSimulate?.()
     const result = run(
       flow,
@@ -691,6 +813,18 @@ export function Simulator({
         e.type === 'invoice' ? String(++sequence.current) : '',
       ]
     })
+    setHint(
+      additions.length
+        ? ''
+        : !memory.current.active
+          ? t('Press Start bot to receive events.', 'Appuyez sur Démarrer pour recevoir les événements.')
+          : event.type === 'message'
+            ? t(
+                'No matching reply yet. Try a command below.',
+                'Aucune réponse prévue. Essayez une commande ci-dessous.',
+              )
+            : t('No new alert for this event.', 'Aucune nouvelle alerte pour cet événement.'),
+    )
     setLines(
       [...lines, [event.text || event.key + ' · ' + event.value, 'user'], ...additions].slice(-65),
     )
@@ -711,43 +845,38 @@ export function Simulator({
   const form = memory.current.form
   const prompt = form && flow.steps.find((s) => s.id === form.step)?.questions?.[form.answers.length]
   return (
-    <aside id="simulator" className="sim surface">
+    <aside
+      id="simulator"
+      className="sim surface"
+      tabIndex={-1}
+      aria-label={t('Telegram simulator', 'Simulateur Telegram')}
+    >
       <div className="row simTop">
         <Telegram size={36} />
         <div className="grow">
-          <b>{flow.name}</b>
+          <b>{flow.name || t('New bot', 'Nouveau bot')}</b>
           <small>{t('Telegram simulator', 'Simulateur Telegram')}</small>
         </div>
-        <IconButton
-          label={t('Reset', 'Réinitialiser')}
-          onClick={() => {
-            setPaid([])
-            setLines([])
-            memory.current = {}
-            clock.current = null
-            setSamples({})
-            records.current.clear()
-            wallet.current = {}
-            usedInvoices.current.clear()
-            setText('')
-          }}
-        >
+        <IconButton label={t('Reset', 'Réinitialiser')} onClick={reset}>
           <RotateCcw />
         </IconButton>
       </div>
       <div ref={history} className="transcript" role="log" aria-live="polite">
         {!lines.length && (
           <div className="welcome">
-            <Telegram size={58} />
+            <div className="crBotMark">
+              <Bot size={34} strokeWidth={1.85} />
+            </div>
+            <strong>{t('Try your bot', 'Testez votre bot')}</strong>
             <p>
               {t(
-                'Run your draft here. No messages leave the simulator.',
-                'Testez le brouillon ici. Aucun message ne quitte le simulateur.',
+                'Start a private test. No messages or payments leave this preview.',
+                'Lancez un test privé. Aucun message ni paiement réel ne sera envoyé.',
               )}
             </p>
             <Button tone="primary" onClick={() => send('/start')}>
+              <Play size={16} fill="currentColor" />
               {t('Start bot', 'Démarrer')}
-              <ArrowRight />
             </Button>
           </div>
         )}
@@ -832,6 +961,11 @@ export function Simulator({
             </div>
           )
         })}
+      {hint && (
+        <small role="status" className="crTestHint">
+          {hint}
+        </small>
+      )}
       <div className="simActions">
         {prompt &&
           [...parseQuestion(prompt).options, '/cancel'].map((v, i) => (
@@ -839,11 +973,12 @@ export function Simulator({
               {v}
             </button>
           ))}
-        {commands.map((k) => (
-          <button key={k} onClick={() => send(k)}>
-            {k}
-          </button>
-        ))}
+        {!prompt &&
+          commands.map((k) => (
+            <button key={k} onClick={() => send(k)}>
+              {k}
+            </button>
+          ))}
         {flow.steps
           .filter((s) => !s.tracking && ['crypto', 'price', 'stock'].includes(s.kind))
           .map((s) => (
@@ -909,7 +1044,7 @@ export function Simulator({
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        <IconButton type="submit" label={t('Send', 'Envoyer')}>
+        <IconButton type="submit" disabled={!text.trim()} label={t('Send', 'Envoyer')}>
           <Send />
         </IconButton>
       </form>

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { questionKeyboard } from './telegram'
 import { mayDeliver, receipt, run, type Signal, type Effect, type Flow, type Memory } from '../engine'
 import { ensure, hash, Problem } from './base'
 import { Store, type Bot, type Mode } from './store'
@@ -405,7 +406,12 @@ export class Runtime {
         await adapters[s!.connector](connection(s!.connector), body, hash(b.id + ':' + job))
         body = s!.text
       }
-      if (current()) await tg(token, 'sendMessage', { chat_id: chat, text: body.slice(0, 4096) })
+      if (current())
+        await tg(token, 'sendMessage', {
+          chat_id: chat,
+          text: body.slice(0, 4096),
+          ...questionKeyboard(e.choices),
+        })
     }
     db.log(b.id, 'delivered', e.type)
   }

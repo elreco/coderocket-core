@@ -1,0 +1,114 @@
+.crProfile {
+  box-sizing: border-box;
+  width: min(560px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: clamp(16px, 4vw, 25px);
+  background: var(--white);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 20px 70px #11284038;
+  overflow-wrap: anywhere;
+}
+.crProfile::backdrop,
+.crNewBot::backdrop {
+  background: #0b223e68;
+  backdrop-filter: blur(4px);
+}
+.crProfile form,
+.crProfileForm,
+.crProfile[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.crProfileForm {
+  padding: 0;
+  border: none;
+  min-width: 0;
+  margin: 0;
+}
+.crProfile p {
+  font-size: 14px;
+  white-space: pre-line;
+}
+.crProfile .flexible {
+  flex-wrap: wrap;
+}
+.crProfile .crIdentity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--sky);
+  padding: 16px;
+  border-radius: 15px;
+}
+.crIdentity > div {
+  min-width: 0;
+}
+.crIdentity b {
+  display: block;
+  font-size: 19px;
+}
+.crIdentity img,
+.crIdentity > svg {
+  border-radius: 50%;
+  width: 86px;
+  height: 86px;
+  object-fit: cover;
+  color: var(--link);
+  flex: none;
+}
+.crCrop {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 10px;
+}
+.crCrop label {
+  display: grid;
+  font-size: 14px;
+}
+.crCrop input[type='range'] {
+  padding: 0;
+  margin: 0;
+  accent-color: var(--link);
+  min-width: 0;
+  width: 100%;
+  height: 28px;
+  box-shadow: none;
+}
+.crMenu summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.crMenu > * + * {
+  margin-top: 12px;
+}
+.crMenu input:first-child {
+  width: 34%;
+}
+.crMenu .row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.crMenu .row input {
+  min-width: 0;
+}
+.crProfileNotice {
+  border-radius: 12px;
+  background: var(--sky);
+  color: var(--link);
+  padding: 12px;
+  font-weight: 600;
+}
+.crProfile > *,
+.crProfile form > * {
+  flex-shrink: 0;
+}
+.crProfile .crProfileForm input[hidden] {
+  display: none;
+}

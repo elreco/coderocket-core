@@ -29,7 +29,7 @@ export function SectionTabs({
       role="group"
       aria-label={name}
       onKeyDown={(e) => {
-        if (!['ArrowLeft', 'ArrowRight', 'End', 'Home'].includes(e.key)) return
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'End', 'Home'].includes(e.key)) return
         const buttons = [...e.currentTarget.querySelectorAll('button')]
         const i = buttons.indexOf(e.target as HTMLButtonElement)
         if (i < 0) return
@@ -39,7 +39,8 @@ export function SectionTabs({
             ? 0
             : e.key === 'End'
               ? buttons.length - 1
-              : (i + (e.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length
+              : (i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + buttons.length) %
+                buttons.length
         buttons[to]?.focus()
       }}
     >

@@ -96,9 +96,7 @@ summary {
   display: none;
 }
 @media (min-width: 851px) and (prefers-reduced-motion: no-preference) {
-  .lab .sim,
-  .labTools,
-  .bubble {
+  .labTools {
     animation: appear 0.24s ease-out both;
   }
   @keyframes appear {

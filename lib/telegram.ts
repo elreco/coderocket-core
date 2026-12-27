@@ -6,8 +6,8 @@ export async function tg(token: string, method: string, args: object = {}) {
   const r = await fetch('https://api.telegram.org/bot' + token + '/' + method, {
     method: 'POST',
     redirect: 'error',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(args),
+    headers: args instanceof FormData ? undefined : { 'content-type': 'application/json' },
+    body: args instanceof FormData ? args : JSON.stringify(args),
     signal: AbortSignal.timeout(6000),
   })
   const data = await r.json()
@@ -15,6 +15,17 @@ export async function tg(token: string, method: string, args: object = {}) {
   return data.result
 }
 
+// Plain reply buttons send normal messages. Typed replies follow the same validation.
+export function questionKeyboard(choices?: string[]) {
+  if (!choices) return {}
+  if (!choices.length || choices.some((v) => v.length > 64))
+    return { reply_markup: { remove_keyboard: true } }
+  const keyboard: { text: string }[][] = []
+  const columns = choices.some((v) => v.length > 17) ? 1 : 2
+  for (let i = 0; i < choices.length; i += columns)
+    keyboard.push(choices.slice(i, i + columns).map((text) => ({ text })))
+  return { reply_markup: { keyboard, resize_keyboard: true, one_time_keyboard: true } }
+}
 export function invoicePayload(s: Step, user: string, code?: string) {
   const prefix = s.id + ':' + user
   const tag = hash(

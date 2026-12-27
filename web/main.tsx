@@ -38,6 +38,8 @@ import './editor.css'
 import '../ui/controls.css'
 import { api, Art, tFor } from '../ui/common'
 import { Button, IconButton, Tabs, Field, Telegram, Section } from '../ui/kit'
+import { ProfileButton } from '../ui/profile'
+import { blankBot, eventDesk } from '../ui/starter'
 import { Builder, Simulator } from '../ui/editor'
 import {
   unsupportedMessage,
@@ -412,6 +414,12 @@ function App() {
                   <Layers />
                   {t('Templates', 'Modèles')}
                 </h2>
+                <Button onClick={() => create(blankBot(fr))}>
+                  {t('Start from scratch', 'Partir de zéro')}
+                </Button>
+                <Button onClick={() => create(eventDesk(fr))}>
+                  {t('Event signups', 'Inscriptions événement')}
+                </Button>
                 <input
                   hidden
                   ref={upload}
@@ -571,6 +579,7 @@ function App() {
                   <div className="stack">
                     <Builder
                       key={id}
+                      viewKey={id}
                       {...{
                         flow,
                         change: setFlow,
@@ -607,7 +616,7 @@ function App() {
                       </Section>
                     )}
                   </div>
-                  <Simulator flow={flow} fr={fr} key={JSON.stringify(flow)} />
+                  <Simulator flow={flow} fr={fr} />
                 </div>
               ) : panel === 'history' ? (
                 <Section title={t('Version history', 'Historique des versions')}>
@@ -647,6 +656,7 @@ function App() {
                         ? t('Token configured', 'Jeton configuré')
                         : t('No token', 'Aucun jeton')}
                     </b>
+                    {project.telegramConfigured && <ProfileButton id={project.id} fr={fr} flow={flow} />}
                     <small>TELEGRAM_TOKEN · TELEGRAM_TOKENS_JSON</small>
                     <code>{id}</code>
                     <b>{t('Available providers', 'Fournisseurs disponibles')}</b>

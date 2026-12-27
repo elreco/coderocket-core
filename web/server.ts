@@ -1,3 +1,4 @@
+import { profile } from '../lib/profile'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
@@ -58,6 +59,8 @@ async function actions(raw: unknown) {
   const id = z.uuid().parse(x.id)
   const bot = store.bot(id)
   switch (x.action) {
+    case 'profile':
+      return profile(tokenFor(id), x.request)
     case 'detail':
       break
     case 'save': {
