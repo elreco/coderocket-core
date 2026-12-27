@@ -1,4 +1,4 @@
-FROM node:22.19.0-bookworm-slim
+FROM node:26.15.1-bookworm-slim
 WORKDIR /bot
 COPY package*.json ./
 RUN npm ci --omit=dev --no-fund --no-audit && mkdir data && chown node:node data
