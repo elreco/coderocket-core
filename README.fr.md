@@ -1,10 +1,12 @@
 [![CodeRocket Core, ouvrir la démo du créateur de bots Telegram](docs/cover.png)](https://coderocket.app/fr/demo)
 
-[Guide d’auto-hébergement](https://coderocket.app/fr/core) · [Version Cloud](https://coderocket.app/fr) · [English](README.md) · [Connecteurs](docs/connectors.md) · [Vérifications](docs/verification.md)
+[Guide d’auto-hébergement](https://coderocket.app/fr/core?utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=github) · [Version Cloud](https://coderocket.app/fr) · [English](README.md) · [Connecteurs](docs/connectors.md) · [Vérifications](docs/verification.md)
 
 # CodeRocket Core · Créer et auto-héberger un bot Telegram
 
 **Créez des bots Telegram visuellement ou avec l’IA. Testez en local. Exportez le code source. Déployez où vous voulez.**
+
+[**Essayer l’alerte de prix**](https://coderocket.app/fr/demo?template=crypto-price-alert) → Cliquez sur **Démarrer**, puis deux fois sur **Déclencher BTC**. Vous devriez recevoir une seule alerte. Modifiez le seuil, relancez le test et retrouvez votre règle dans le projet TypeScript exporté.
 
 **Partager un exemple.** Dans la démo hébergée, choisissez « Partager un modèle », réglez les options publiques et vérifiez le lien. Chaque visiteur reçoit une copie modifiable. Les modifications privées, connexions et conversations sont exclues. Gardez le ZIP complet pour vos propres fichiers.
 
@@ -12,9 +14,9 @@ Gardez un bot entièrement gratuit ou activez des abonnements, des achats à l�
 
 [**Essayer sans inscription**](https://coderocket.app/fr/demo) · [Installer avec Docker](#démarrage-avec-docker) · [Feuille de route](ROADMAP.md) · [Versions](CHANGELOG.md)
 
-La démo fonctionne dans l’onglet sans inscription, jeton ni clé. Les paiements et réponses IA y sont simulés. La démo hébergée propose aussi un transfert explicite vers [CodeRocket Cloud](https://coderocket.app/fr#pricing) pour bénéficier de l’IA intégrée et de l’hébergement géré. Elle simule les services externes à partir de règles locales. Exportez votre ZIP avant de partir, puis importez son fichier `bot.json` dans le studio pour poursuivre.
+La démo fonctionne dans l’onglet sans inscription, jeton ni clé. Les paiements et réponses IA y sont simulés. La démo hébergée propose aussi un transfert explicite vers [CodeRocket Cloud](https://coderocket.app/fr#pricing) pour bénéficier de l’IA intégrée et de l’hébergement géré. Pour continuer en local, exportez le ZIP et importez son fichier `bot.json` dans le Studio.
 
-**Préversion publique v0.2.0-beta.1** · Seul le moteur dispose de la licence MIT. Vérifiez la [couverture du Studio et du runner](docs/licensing.md) avant de livrer le code à un client.
+**Préversion publique v0.3.0-beta.1** · Seul le moteur dispose de la licence MIT. Vérifiez la [couverture du Studio et du runner](docs/licensing.md) avant de livrer le code à un client.
 
 [![Démo du simulateur, modification du seuil puis export](docs/demo.gif)](https://coderocket.app/fr/demo)
 

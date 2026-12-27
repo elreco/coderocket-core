@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased · 0.3.0-beta.1 candidate
+## 0.3.0-beta.1 · 2026-12-27
 
 - In hosted mode, share a fresh demo based on a public template. A short link encodes only preset options. It never contains draft text, tokens or messages. Standalone installations do not show Cloud promotion.
 - The hosted demo can hand off the current configuration to Cloud after confirmation. The self-hosted Studio works offline and does not send analytics to CodeRocket.

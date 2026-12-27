@@ -8,15 +8,17 @@
 
 Build a price alert, a support assistant or a paid membership with one visual editor. The demo needs no login, Telegram token or AI key. It runs with sample events inside your tab. Export a standalone TypeScript project or explicitly continue in Cloud. AI replies and payments in the demo are simulations.
 
+[**Try the price alert**](https://coderocket.app/demo?template=crypto-price-alert) → Select **Start bot**, then **Trigger BTC** twice. You should get one alert. Change the threshold, run it again and open the exported TypeScript to see the rule you just edited.
+
 **Share a reproducible example.** In the hosted demo, choose Share a template, select public options and preview your link. Anyone with the link gets a fresh editable copy. Private edits, connections and chat history are excluded. Export your ZIP privately to keep the full project.
 
 **Choose where to run it.** [Self-host Core](#quick-start) with Docker and your keys, or [use CodeRocket Cloud](https://coderocket.app/#pricing) for managed hosting and built-in AI. Commercial delivery requires checking the [runner and Studio licensing status](docs/licensing.md).
 
-**Public preview · v0.2.0-beta.1** · The engine is MIT. The Studio and exported runner have no project-wide license yet. [Review the scope before client delivery](docs/licensing.md).
+**Public preview · v0.3.0-beta.1** · The engine is MIT. The Studio and exported runner have no project-wide license yet. [Review the scope before client delivery](docs/licensing.md).
 
 [![Core verification](https://github.com/elreco/coderocket-core/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/elreco/coderocket-core/actions/workflows/verify.yml)
 
-[Self-hosting guide](https://coderocket.app/core) · [Hosted Cloud](https://coderocket.app/) · [Connect Telegram](#connect-telegram) · [Export](#run-an-exported-bot) · [Connectors](docs/connectors.md) · [Verification](docs/verification.md) · [Français](README.fr.md)
+[Self-hosting guide](https://coderocket.app/core?utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=github) · [Hosted Cloud](https://coderocket.app/) · [Connect Telegram](#connect-telegram) · [Export](#run-an-exported-bot) · [Connectors](docs/connectors.md) · [Verification](docs/verification.md) · [Français](README.fr.md)
 
 Core needs no CodeRocket account, subscription or cloud endpoint. You control the host, tokens and data. Local rules, version history and the simulator work without API keys. Your hosting and any external API usage are your responsibility.
 
