@@ -38,7 +38,8 @@ type EditProps = {
   change: (f: Flow) => void
   fr: boolean
   previewOnly?: boolean
-  providers: string[]
+  /** Omit to use the server's default without a provider picker. */
+  providers?: string[]
   attempt: (fn: () => Promise<any>) => void
 }
 function Rule({
@@ -302,7 +303,7 @@ export function Builder({ flow, change, fr, providers, attempt, previewOnly }: E
     [picker, setPicker] = useState(false),
     [instruction, setInstruction] = useState(''),
     [thread, setThread] = useState<string[]>([]),
-    [model, setModel] = useState(providers[0])
+    [model, setModel] = useState(providers?.[0])
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
   function chat() {
     if (!instruction.trim()) return
@@ -485,7 +486,11 @@ export function Builder({ flow, change, fr, providers, attempt, previewOnly }: E
             />
           </Field>
           <div className="row spread">
-            <ModelPicker fr={fr} providers={providers} value={model} onChange={setModel} />
+            {providers && providers.length > 1 && model ? (
+              <ModelPicker fr={fr} providers={providers} value={model} onChange={setModel} />
+            ) : (
+              <span />
+            )}
             <Button tone="ink" onClick={chat}>
               {t('Apply', 'Appliquer')}
               <ArrowRight />
