@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix Telegram profile photo uploads from browsers that add a color profile to a cropped JPEG. The Studio removes the extra metadata locally and keeps server checks intact.
+
 ## 0.3.0-beta.1 · 2026-12-27
 
 - In hosted mode, share a fresh demo based on a public template. A short link encodes only preset options. It never contains draft text, tokens or messages. Standalone installations do not show Cloud promotion.

@@ -4,6 +4,22 @@ import { run, type Memory } from '../engine'
 import { eventDesk, blankBot } from '../ui/starter'
 import { questionKeyboard } from '../lib/telegram'
 import { profile } from '../lib/profile'
+import { canvasPortrait } from '../ui/portrait'
+
+test('Canvas JPEG drops color profiles and comments without altering image data', () => {
+  const url = (hex: string) => 'data:image/jpeg;base64,' + Buffer.from(hex, 'hex').toString('base64')
+  const header = 'ffd8ffe000040102'
+  const table = 'ffdb00040102'
+  const scan = 'ffda00040001ff00e2abcdffd9'
+  const expected = url(header + table + scan)
+  const icc = 'ffe2000e4943435f50524f46494c4500'
+  assert.equal(canvasPortrait(expected), expected)
+  assert.equal(canvasPortrait(url(header + icc + table + icc + 'fffe00040304' + scan)), expected)
+  assert.equal(canvasPortrait(url(header + 'ffe1ffff' + scan)), '')
+  assert.equal(canvasPortrait(url(header + 'ffdb0000' + scan)), '')
+  assert.equal(canvasPortrait(url(header + table)), '')
+  assert.equal(canvasPortrait('data:image/png;base64,AAAA'), '')
+})
 
 test('Event intake shows the right keyboard, retries invalid choices and clears on completion', () => {
   for (const fr of [true, false]) {

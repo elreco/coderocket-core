@@ -5,6 +5,7 @@ import { label } from '../engine'
 import { containsCredential } from '../lib/credentials'
 import { api, tFor } from './common'
 import { Button, IconButton } from './kit'
+import { crop, origin } from './portrait'
 
 type Menu = { command: string; description: string }
 type Profile = {
@@ -16,32 +17,6 @@ type Profile = {
   commands: Menu[]
   photo?: string | null
 }
-const origin = { zoom: 1, x: 50, y: 50 }
-function crop(image: ImageBitmap, pos: typeof origin) {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 640
-  const ctx = canvas.getContext('2d', { alpha: false })!
-  ctx.fillStyle = 'white'
-  ctx.fillRect(0, 0, 640, 640)
-  const size = Math.min(image.width, image.height) / pos.zoom
-  ctx.drawImage(
-    image,
-    ((image.width - size) * pos.x) / 100,
-    ((image.height - size) * pos.y) / 100,
-    size,
-    size,
-    0,
-    0,
-    640,
-    640,
-  )
-  for (const q of [0.9, 0.82, 0.7, 0.5, 0.32, 0.2]) {
-    const data = canvas.toDataURL('image/jpeg', q)
-    if (data.length <= 138000) return data
-  }
-  return ''
-}
-
 export function ProfileButton({ id, fr, flow }: { id: string; fr: boolean; flow: Flow }) {
   const dialog = useRef<HTMLDialogElement>(null),
     file = useRef<HTMLInputElement>(null)
@@ -88,13 +63,14 @@ export function ProfileButton({ id, fr, flow }: { id: string; fr: boolean; flow:
       if (!['image/jpeg', 'image/webp', 'image/png'].includes(f.type) || f.size > 8 * 1024 * 1024)
         throw Error()
       const img = await createImageBitmap(f)
-      if (img.width * img.height > 36000000 || !crop(img, origin)) {
+      const photo = img.width * img.height <= 36000000 ? crop(img, origin) : ''
+      if (!photo) {
         img.close()
         throw Error()
       }
       show(img)
       move(origin)
-      update({ photo: crop(img, origin) })
+      update({ photo })
     } catch {
       warn(
         t(
