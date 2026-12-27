@@ -6,6 +6,8 @@
 
 **Créez des bots Telegram visuellement ou avec l’IA. Testez en local. Exportez le code source. Déployez où vous voulez.**
 
+[**Reproduire la démo Telegram de BriefBot**](examples/briefbot/#français) · Recueillez la demande, le budget et le délai d’un client, réservez un créneau puis rejouez les huit messages sur le code exporté, sans jeton.
+
 [**Essayer l’alerte de prix**](https://coderocket.app/fr/demo?template=crypto-price-alert) → Cliquez sur **Démarrer**, puis deux fois sur **Déclencher BTC**. Vous devriez recevoir une seule alerte. Modifiez le seuil, relancez le test et retrouvez votre règle dans le projet TypeScript exporté.
 
 **Partager un exemple.** Dans la démo hébergée, choisissez « Partager un modèle », réglez les options publiques et vérifiez le lien. Chaque visiteur reçoit une copie modifiable. Les modifications privées, connexions et conversations sont exclues. Gardez le ZIP complet pour vos propres fichiers.

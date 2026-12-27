@@ -1,0 +1,42 @@
+{
+  "name": "BriefBot",
+  "locale": "en",
+  "welcome": "Need a video quote? Read /privacy, then send /brief.",
+  "steps": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "kind": "lead",
+      "text": "Brief saved. Send /book to pick a time for a call.",
+      "key": "/brief",
+      "amount": 50,
+      "below": false,
+      "connector": "webhook",
+      "questions": [
+        "What video do you need?",
+        "What is your budget?|Under $1,000|$1,000 to $3,000",
+        "When do you need it?"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "kind": "reply",
+      "text": "CodeRocket demo. The Studio saves your answers and chat ID. Use sample data only.",
+      "key": "/privacy",
+      "amount": 50,
+      "below": false,
+      "connector": "webhook"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "kind": "booking",
+      "text": "Booking confirmed · {text}",
+      "key": "/book",
+      "amount": 50,
+      "below": false,
+      "connector": "webhook",
+      "questions": [
+        "Pick a call time for Jan 5 (UTC)|Jan 5, 10:00 UTC|Jan 5, 15:00 UTC"
+      ]
+    }
+  ]
+}

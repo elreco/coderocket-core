@@ -4,6 +4,8 @@
 
 **Build Telegram bots visually or with AI. Test locally. Export real code. Deploy anywhere.**
 
+[**Build BriefBot from a real Telegram walkthrough**](examples/briefbot/) · Collect a client brief, budget and deadline, book a call, then replay all eight messages against your exported code. No token required.
+
 [**Try the interactive demo**](https://coderocket.app/demo) · [Install with Docker](#quick-start) · [Browse 14 templates](#telegram-bot-templates) · [Français](README.fr.md)
 
 Build a price alert, a support assistant or a paid membership with one visual editor. The demo needs no login, Telegram token or AI key. It runs with sample events inside your tab. Export a standalone TypeScript project or explicitly continue in Cloud. AI replies and payments in the demo are simulations.
