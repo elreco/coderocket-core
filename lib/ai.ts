@@ -87,13 +87,15 @@ const workflowSchema = closed({
 type Policy = {
   openAIEnabled: () => boolean
   openAIModel: () => string
+  // Operators must opt in to a second, separately budgeted provider call.
+  retryInvalidDraft?: boolean
   reserveOpenAI?: (
     model: string,
     body: string,
     maxOutput: number,
   ) => Promise<(usage: any) => Promise<void>>
 }
-export function createAI({ openAIEnabled, openAIModel, reserveOpenAI }: Policy) {
+export function createAI({ openAIEnabled, openAIModel, reserveOpenAI, retryInvalidDraft }: Policy) {
   const providers = () => [
     ...(openAIEnabled() ? ['OpenAI'] : []),
     ...(process.env.ANTHROPIC_API_KEY ? ['Claude'] : []),
@@ -233,11 +235,34 @@ export function createAI({ openAIEnabled, openAIModel, reserveOpenAI }: Policy) 
           .filter((k) => k !== 'script')
           .map((k) => ({ ...block(k, l), id: undefined, description: catalog[k][2] })),
       ) +
-      '. Omit description. Use the exact field names. Every step needs text and a key, using the example key when unspecified. Set connector to webhook unless another is requested. Names must be at most 60 characters, welcomes at most 1200, step text at most 2000. Crypto symbols contain only letters, numbers or hyphens. Max 12 steps.'
-    const raw = await ai(system, JSON.stringify({ previous, prompt: p }), provider, true)
+      '. Omit description. Every step needs nonempty text. An assistant responds to plain messages, never slash commands. Its key is the empty string. Use the example key for other steps when unspecified. Set connector to webhook unless another is requested. Names must be at most 60 characters, welcomes at most 1200, step text at most 2000. Crypto symbols contain only letters, numbers or hyphens. Max 12 steps.' +
+      ' Use unique offer commands. Never use /start, /stop, /offers, /balance, /trial, /terms, /cancel or /paysupport as offer commands. A prepaid pack needs two separate steps. Only the shop has the amount in Stars and business.credits for the pack size. Only the gated feature has business.free and business.cost, with requires equal to the exact shop id (not the command). Use daily=0 unless a separate total usage ceiling was requested. A nonzero total ceiling must exceed free.'
+    const input = JSON.stringify({ previous, prompt: p })
+    const raw = await ai(system, input, provider, true)
+    try {
+      return parseDraft(raw, l, previous, release)
+    } catch (e) {
+      // Never replay an edit, unsafe output, unsupported request or provider failure.
+      // Regenerate from the original input only, without feeding untrusted output back.
+      if (!retryInvalidDraft || previous || !(e instanceof InvalidDraft)) throw e
+      const guidance =
+        ' The last draft did not pass validation. Build a fresh scenario. Check unique IDs, command names, field lengths, business settings and access references. Keep the requested features, amounts and quotas exactly. Return unsupported if they cannot be represented.'
+      const second = await ai(system + guidance, input, provider, true)
+      return parseDraft(second, l, previous, release)
+    }
+  }
+  class InvalidDraft extends Problem {
+    constructor() {
+      super('generation', 422)
+    }
+  }
+  function parseDraft(raw: string, l: Locale, previous: Flow | undefined, release: boolean) {
     try {
       const obj = JSON.parse(raw.replace(/^```(json)?|```$/gi, ''))
       ensure(!obj.unsupported, 'unsupported', 422)
+      ensure(!containsCredential(obj), 'credential')
+      if (Array.isArray(obj.steps) && obj.steps.some((s: Step) => s?.kind === 'script'))
+        throw new Problem('ai')
       delete obj.unsupported
       const ids = new Map<string, string>()
       for (const s of obj.steps as Step[]) {
@@ -305,11 +330,11 @@ export function createAI({ openAIEnabled, openAIModel, reserveOpenAI }: Policy) 
       }
       ensure(validBusiness(obj.steps), 'generation')
       ensure(!containsCredential(obj), 'credential')
-      ensure(!obj.steps.some((s: Step) => s.kind === 'script'), 'ai')
       return scenario.parse({ ...obj, locale: l })
     } catch (e) {
       if (e instanceof Problem && ['unsupported', 'credential'].includes(e.message)) throw e
-      throw new Problem('generation', 422)
+      if (e instanceof Problem && e.message === 'ai') throw new Problem('generation', 422)
+      throw new InvalidDraft()
     }
   }
   return { providers, ai, generate, advise }

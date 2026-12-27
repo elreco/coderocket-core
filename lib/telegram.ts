@@ -96,7 +96,13 @@ export async function invoice(
     amount = quote(s, code),
     pickup = s.offer?.pickup
   ensure(amount > 0 && (!pickup || provider), 'connector')
-  const title = pickup?.item || flow.name.slice(0, 32)
+  // Telegram shows the title, not the description, on its final Stars dialog.
+  const credits = s.offer?.credits
+  const title =
+    pickup?.item ||
+    (credits
+      ? credits + (fr ? ' crédit' : ' credit') + (credits === 1 ? '' : 's')
+      : flow.name.slice(0, 32))
   const detail = priceLine({ ...s, amount }, fr)
   const url = await tg(token, 'createInvoiceLink', {
     title,

@@ -145,6 +145,19 @@ test('mocked Telegram invoices separate in-person delivery, recurring Stars, cou
   physical.steps.pop()
   shop.offer.credits = 20
   assert.equal(scenario.safeParse(physical).success, false)
+  const pack = bot('ai-saas')
+  for (const [locale, title] of [
+    ['en', '20 credits'],
+    ['fr', '20 crédits'],
+  ] as const) {
+    pack.locale = locale
+    const idx = calls.length
+    await invoice(token, '42', pack.steps[0], pack)
+    assert.equal(calls[idx].title, title)
+    assert.equal(calls[idx].currency, 'XTR')
+    assert.equal(calls[idx].prices[0].amount, pack.steps[0].amount)
+    assert.equal(calls[idx].subscription_period, undefined)
+  }
 })
 test('legacy SQLite orders upgrade safely and retain the original Stars entitlement', () => {
   const folder = mkdtempSync(join(tmpdir(), 'business-migration-'))
