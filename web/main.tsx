@@ -1,3 +1,4 @@
+import { ModelPicker } from '../ui/controls'
 import { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -27,6 +28,7 @@ import '@fontsource-variable/dm-sans/index.css'
 import './tokens.css'
 import './style.css'
 import './editor.css'
+import '../ui/controls.css'
 import { api, Art, tFor } from '../ui/common'
 import { Button, IconButton, Tabs, Field, Telegram, Section } from '../ui/kit'
 import { Builder, Simulator } from '../ui/editor'
@@ -300,15 +302,7 @@ function App() {
                     )}
                   />
                   <div className="row spread">
-                    <select
-                      aria-label={t('Provider', 'Fournisseur')}
-                      value={model}
-                      onChange={(e) => setModel(e.target.value)}
-                    >
-                      {home.providers.map((p) => (
-                        <option key={p}>{p}</option>
-                      ))}
-                    </select>
+                    <ModelPicker fr={fr} providers={home.providers} value={model} onChange={setModel} />
                     <Button tone="primary" type="submit" disabled={!prompt.trim()}>
                       {t('Create bot', 'Créer le bot')}
                       <ArrowRight />

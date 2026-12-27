@@ -1,0 +1,258 @@
+/* Shared form primitives. All colors follow the active CodeRocket theme. */
+:root {
+  --field-edge: color-mix(in srgb, var(--line) 78%, var(--muted));
+  --field-hover: color-mix(in srgb, var(--link) 52%, var(--line));
+  --field-active: color-mix(in srgb, var(--telegram) 11%, var(--white));
+  --field-ring: 0 0 0 3px color-mix(in srgb, var(--telegram) 22%, transparent);
+  --field-shadow: 0 1px 2px rgb(20 32 43 / 5%);
+}
+:where(input, textarea):not(
+  [hidden],
+  [type='checkbox'],
+  [type='radio'],
+  [type='file'],
+  .composer textarea,
+  .prompt textarea,
+  .prompt input
+),
+.crSelect {
+  min-height: var(--control, 42px);
+  border: 1px solid var(--field-edge);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--ink);
+  padding: 10px 12px;
+  font:
+    500 0.94rem/1.35 'DM Sans Variable',
+    Arial,
+    sans-serif;
+  box-shadow: var(--field-shadow);
+  transition:
+    background-color 0.16s,
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+:is(.field, .stack label) > :is(input:not([type='checkbox'], [type='radio']), textarea, .crSelect) {
+  width: 100%;
+  min-width: 0;
+}
+:is(.field, .stack label) > textarea {
+  resize: vertical;
+  line-height: 1.55;
+}
+:is(.field, .stack label) > :is(input, textarea):hover:not(:disabled),
+button.crSelect:hover:not(:disabled) {
+  border-color: var(--field-hover);
+  color: var(--ink);
+}
+:is(.field, .stack label) > :is(input, textarea):focus-visible,
+button.crSelect:is(:focus-visible, [data-state='open']) {
+  border-color: var(--focus);
+  box-shadow: var(--field-ring);
+  outline: none;
+}
+:is(.field, .stack label) > :is(input, textarea):user-invalid {
+  border-color: var(--danger);
+}
+:is(input, textarea):disabled,
+button.crSelect:disabled {
+  background: var(--soft);
+  cursor: not-allowed;
+  color: var(--muted);
+}
+:is(input[type='checkbox'], input[type='radio']) {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--link);
+  flex: none;
+  cursor: pointer;
+}
+button.crSelect {
+  display: inline-flex;
+  align-items: center;
+  text-align: left;
+  gap: 9px;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.crSelect > span:first-of-type {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.crSelect .selectArrow {
+  margin-left: auto;
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.18s ease;
+}
+.crSelect[data-state='open'] .selectArrow {
+  transform: rotate(180deg);
+  color: var(--link);
+}
+button.crSelect.compact {
+  width: auto;
+  min-height: 39px;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 650;
+  padding: 8px 11px;
+  gap: 8px;
+}
+.crSelect .brandMark,
+.brandMark {
+  flex: none;
+  object-fit: contain;
+  display: inline-block;
+  vertical-align: middle;
+}
+/* The official blossom includes a wide margin in its 716 × 716 canvas. */
+.brandMark.mark-OpenAI {
+  transform: scale(1.85);
+  pointer-events: none;
+}
+[data-theme='dark'] :is(.mark-OpenAI, .mark-github) {
+  filter: invert(1);
+}
+.crList {
+  z-index: 2000;
+  min-width: min(var(--radix-select-trigger-width), calc(100vw - 28px));
+  width: max-content;
+  max-width: min(390px, calc(100vw - 28px));
+  max-height: min(350px, var(--radix-select-content-available-height));
+  background: var(--white);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 5px;
+  overflow: hidden;
+  box-shadow:
+    0 12px 38px -8px rgb(8 35 58 / 20%),
+    0 3px 9px rgb(8 35 58 / 7%);
+  transform-origin: var(--radix-select-content-transform-origin);
+  animation: pickIn 0.15s ease-out;
+}
+.crChoices {
+  overscroll-behavior: contain;
+}
+.crChoice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 42px;
+  padding: 9px 36px 9px 12px;
+  line-height: 1.25;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  border-radius: 11px;
+  user-select: none;
+  transition: background 0.12s;
+}
+.crChoice[data-state='checked'] {
+  background: var(--field-active);
+}
+.crChoice[data-highlighted] {
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.crChoice[data-state='checked'][data-highlighted] {
+  background: var(--field-active);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--telegram) 35%, transparent);
+}
+.crSelected {
+  position: absolute;
+  right: 11px;
+  display: grid;
+  place-items: center;
+  color: var(--link);
+}
+.crMark {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.crDetails {
+  display: grid;
+  gap: 3px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.crHint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+}
+.providerList {
+  width: min(268px, calc(100vw - 28px));
+}
+.providerList .crChoice {
+  min-height: 60px;
+  padding-left: 9px;
+  font-weight: 700;
+}
+.providerList .crMark {
+  width: 34px;
+  height: 34px;
+  background: var(--white);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  box-shadow: var(--field-shadow);
+}
+@keyframes pickIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 660px) {
+  :is(.field, .stack label) > :is(input, textarea),
+  button.crSelect:not(.compact) {
+    font-size: 16px;
+  }
+  button.crSelect.compact {
+    font-size: 13px;
+    gap: 5px;
+    min-height: 36px;
+    padding: 7px 8px;
+  }
+  .crChoice {
+    min-height: 46px;
+  }
+}
+@media (max-width: 369px) {
+  .composeActions .providerSelect > span:first-of-type {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crList,
+  .crChoice,
+  .crSelect,
+  .crSelect .selectArrow {
+    animation: none;
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  button.crSelect:is(:focus-visible, [data-state='open']),
+  .crChoice[data-highlighted] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

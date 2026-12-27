@@ -35,7 +35,7 @@ npm run browser
 docker compose -p core-review down
 ```
 
-The test visits the English and French studio at 1440 and 390 CSS pixels. It selects a template, triggers two simulator events, checks a single notification, edits the threshold in chat, saves, restores, exports, runs locally and pauses. The browser blocks and records requests to any other origin. No external traffic is expected. Screenshots go to the system temporary directory or `CORE_SCREENSHOTS`.
+The test visits the English and French studio at 1440 and 390 CSS pixels. It selects a template, changes the alert direction by keyboard, checks focus restoration, switches back by pointer, triggers two simulator events, checks a single notification, edits the threshold in chat, saves, restores, exports, runs locally and pauses. The browser blocks and records requests to any other origin. No external traffic is expected. Screenshots go to the system temporary directory or `CORE_SCREENSHOTS`.
 
 ## Test boundaries
 

@@ -1,3 +1,4 @@
+import { Picker, ModelPicker, connectionOptions } from './controls'
 import { useState, useRef, useEffect } from 'react'
 import { DndContext, closestCenter, useSensor, useSensors, PointerSensor } from '@dnd-kit/core'
 import { useSortable, SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable'
@@ -123,13 +124,15 @@ function Rule({
             )}
             {price && (
               <Field title={t('Direction', 'Sens')}>
-                <select
+                <Picker
+                  label={t('Direction', 'Sens')}
                   value={s.below ? 'lt' : 'gt'}
-                  onChange={(e) => update({ ...s, below: e.target.value === 'lt' })}
-                >
-                  <option value="gt">{t('Above', 'Au-dessus')}</option>
-                  <option value="lt">{t('Below', 'En dessous')}</option>
-                </select>
+                  onChange={(v) => update({ ...s, below: v === 'lt' })}
+                  options={[
+                    { value: 'gt', label: t('Above', 'Au-dessus'), icon: 'gt' },
+                    { value: 'lt', label: t('Below', 'En dessous'), icon: 'lt' },
+                  ]}
+                />
               </Field>
             )}
             {(paid || price) && (
@@ -145,14 +148,12 @@ function Rule({
             )}
             {s.kind === 'forward' && (
               <Field title={t('Connection', 'Connexion')}>
-                <select
+                <Picker
+                  label={t('Connection', 'Connexion')}
                   value={s.connector}
-                  onChange={(e) => update({ ...s, connector: e.target.value as Step['connector'] })}
-                >
-                  {connectors.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
+                  options={connectionOptions(connectors, fr)}
+                  onChange={(v) => update({ ...s, connector: v as Step['connector'] })}
+                />
               </Field>
             )}
           </div>
@@ -176,22 +177,30 @@ function Rule({
           </Field>
           {canRestrict(s.kind) && memberships.length > 0 && (
             <Field title={t('Who can use this block?', 'Qui a accès à ce bloc ?')}>
-              <select
-                value={s.requires || ''}
-                onChange={(e) => {
+              <Picker
+                label={t('Who can use this block?', 'Qui a accès à ce bloc ?')}
+                value={s.requires || 'everyone'}
+                onChange={(v) => {
                   const edited = { ...s }
-                  if (e.target.value) edited.requires = e.target.value
-                  else delete edited.requires
+                  if (v === 'everyone') delete edited.requires
+                  else edited.requires = v
                   update(edited)
                 }}
-              >
-                <option value="">{t('Everyone', 'Tout le monde')}</option>
-                {memberships.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {t('Members only', 'Membres uniquement')} · {m.key} · {m.amount} Stars
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: 'everyone', label: t('Everyone', 'Tout le monde'), icon: 'everyone' },
+                  ...memberships.map((m) => ({
+                    value: m.id,
+                    label:
+                      t('Members only', 'Membres uniquement') +
+                      ' · ' +
+                      m.key +
+                      ' · ' +
+                      m.amount +
+                      ' Stars',
+                    icon: 'members',
+                  })),
+                ]}
+              />
             </Field>
           )}
           {inUse && (
@@ -407,15 +416,7 @@ export function Builder({ flow, change, fr, providers, attempt }: EditProps) {
             />
           </Field>
           <div className="row spread">
-            <select
-              aria-label={t('Provider', 'Fournisseur')}
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-            >
-              {providers.map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </select>
+            <ModelPicker fr={fr} providers={providers} value={model} onChange={setModel} />
             <Button tone="ink" onClick={chat}>
               {t('Apply', 'Appliquer')}
               <ArrowRight />

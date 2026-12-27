@@ -24,6 +24,7 @@ const contentTypes: Record<string, string> = {
   '.js': 'text/javascript',
   '.css': 'text/css',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
   '.woff2': 'font/woff2',
 }
 const version = z.number().int().positive()
@@ -117,7 +118,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   }
   const file = ['/', '/fr', '/fr/'].includes(path) ? 'index.html' : path.slice(1)
   const mime = contentTypes[extname(file)]
-  ensure(/^[\w.-]+$/.test(file) && mime, 'not_found', 404)
+  ensure(/^(?:brands\/)?[\w.-]+$/.test(file) && mime, 'not_found', 404)
   const bytes = await readFile('dist/' + file).catch(() => {
     throw new Problem('not_found', 404)
   })
