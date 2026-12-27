@@ -148,20 +148,6 @@ summary {
   header .brand .pill {
     display: none;
   }
-  .labButtons {
-    width: 100%;
-    gap: 5px;
-    flex-wrap: wrap;
-  }
-  .labButtons .btn {
-    flex: auto;
-    padding: 0 10px;
-    gap: 6px;
-  }
-  .labButtons .icon {
-    width: 32px;
-    min-width: 32px;
-  }
   .labTools {
     margin-bottom: 18px;
   }
@@ -195,17 +181,53 @@ summary {
 .labButtons {
   flex-wrap: wrap;
 }
+.labButtons > .btn {
+  --cr-primary-shadow: none;
+}
+.labButtons > .btn:hover:enabled {
+  transform: none;
+}
+.labButtons > .btn.ink:hover:enabled {
+  background: color-mix(in srgb, var(--ink) 88%, var(--link));
+}
 @media (max-width: 850px) {
   .labHeading {
     flex-direction: column;
     align-items: flex-start;
   }
 }
-@media (max-width: 570px) {
-  .labButtons .labDeploy {
+@media (max-width: 730px) {
+  .labButtons {
+    width: 100%;
+  }
+  .labButtons > .btn {
+    flex: auto;
+  }
+  .labButtons > .labDeploy {
     flex-basis: 100%;
+  }
+}
+@media (max-width: 570px) {
+  .labButtons {
+    gap: 5px;
+  }
+  .labButtons > .btn {
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .labButtons > .icon {
+    width: 32px;
+    min-width: 32px;
   }
   .transferDialog .btn {
     width: 100%;
+  }
+}
+@media (max-width: 389px) {
+  .labButtons > .btn:not(.labDeploy) {
+    padding-inline: 5px;
+  }
+  .labButtons > .btn:not(.labDeploy) svg {
+    display: none;
   }
 }
