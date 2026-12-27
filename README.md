@@ -103,4 +103,4 @@ Read the [contribution guide](CONTRIBUTING.md) to submit a template, plugin, fix
 
 The engine in [engine/](engine/) retains its [MIT license](engine/LICENSE). No project-wide license has been selected. The engine's permission does not automatically extend to the rest of Core. Third-party components retain their own licenses. The [Telegram logo](https://telegram.org/press#telegram-logos) identifies the integration. CodeRocket is independent of Telegram.
 
-[OpenAI](https://openai.com/brand/) and Google Sheets use vendor assets. The Claude, Discord, Make and n8n marks come from [Simple Icons](https://simpleicons.org/). Each trademark belongs to its owner. The editor serves the files locally and makes no requests to a logo service.
+The editor uses marks from [OpenAI](https://openai.com/brand/), [Anthropic](https://www.anthropic.com/press-kit), [Discord](https://discord.com/branding), [Google Sheets](https://workspace.google.com/products/sheets/), [Make](https://developers.make.com/api-documentation) and [n8n](https://docs.n8n.io/). Each trademark belongs to its owner. The editor serves the files locally and makes no requests to a logo service.

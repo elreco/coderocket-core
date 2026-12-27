@@ -25,7 +25,7 @@ const brands: Record<string, string> = {
   Claude: 'claude.svg',
   discord: 'discord.svg',
   sheets: 'sheets.png',
-  make: 'make.svg',
+  make: 'make.png',
   n8n: 'n8n.svg',
 }
 const symbols = {

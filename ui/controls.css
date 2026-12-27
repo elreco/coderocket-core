@@ -115,7 +115,7 @@ button.crSelect.compact {
   transform: scale(1.85);
   pointer-events: none;
 }
-[data-theme='dark'] :is(.mark-OpenAI, .mark-github) {
+[data-theme='dark'] :is(.mark-OpenAI, .mark-github, .mark-n8n) {
   filter: invert(1);
 }
 .crList {

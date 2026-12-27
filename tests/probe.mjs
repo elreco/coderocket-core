@@ -47,6 +47,12 @@ assert.equal((await call('list', {}, 'https://example.org')).status, 403)
 assert.equal((await fetch(url + '/.env')).status, 404)
 for (const page of ['/', '/fr', '/main.js', '/main.css'])
   assert.equal((await fetch(url + page)).status, 200)
+for (const name of ['openai.svg', 'claude.svg', 'sheets.png', 'discord.svg', 'make.png', 'n8n.svg']) {
+  const logo = await fetch(url + '/brands/' + name)
+  assert.equal(logo.status, 200)
+  assert.equal(logo.headers.get('content-type'), name.endsWith('.png') ? 'image/png' : 'image/svg+xml')
+  assert.ok((await logo.arrayBuffer()).byteLength > 100)
+}
 const flow = await api('generate', { provider: 'Local', prompt: 'BTC above 70000', locale: 'en' })
 const { id } = await api('create', { flow })
 assert.equal(flow.steps[0].amount, 70000)
