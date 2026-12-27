@@ -11,6 +11,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+  - package-ecosystem: docker
+    directory: /export
+    schedule:
+      interval: monthly
   - package-ecosystem: github-actions
     directory: /
     schedule:
