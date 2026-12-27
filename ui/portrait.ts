@@ -8,7 +8,7 @@ export function canvasPortrait(url: string) {
   const bytes = atob(url.slice(prefix.length))
   if (!bytes.startsWith('\xff\xd8')) return ''
   let clean = bytes.slice(0, 2)
-  for (let at = 2; at + 4 <= bytes.length; ) {
+  for (let at = 2; at + 4 <= bytes.length;) {
     if (bytes.charCodeAt(at) !== 0xff) return ''
     const marker = bytes.charCodeAt(at + 1)
     const size = (bytes.charCodeAt(at + 2) << 8) | bytes.charCodeAt(at + 3)

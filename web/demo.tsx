@@ -1,11 +1,10 @@
+import { ThemePicker } from '../ui/theme-picker'
 import { useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowUpRight,
   Rocket,
   Download,
-  Moon,
-  Sun,
   Undo2,
   Redo2,
   Plus,
@@ -60,7 +59,6 @@ function Playground() {
   const exported = useRef(false)
   const [storageError, setStorageError] = useState(false)
   const [replaceDraft, setReplaceDraft] = useState(false)
-  const [dark, theme] = useState(false)
   const lastEdit = useRef({ at: 0, field: null as Element | null })
   function reset() {
     setError('')
@@ -197,15 +195,7 @@ function Playground() {
             >
               {fr ? 'EN' : 'FR'}
             </a>
-            <IconButton
-              label={t('Theme', 'Thème')}
-              onClick={() => {
-                document.documentElement.dataset.theme = dark ? 'light' : 'dark'
-                theme(!dark)
-              }}
-            >
-              {dark ? <Sun /> : <Moon />}
-            </IconButton>
+            <ThemePicker fr={fr} />
           </div>
         </div>
       </header>

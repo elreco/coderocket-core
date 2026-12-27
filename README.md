@@ -8,6 +8,8 @@
 
 Build a price alert, a support assistant or a paid membership with one visual editor. The demo needs no login, Telegram token or AI key. It runs with sample events inside your tab. Export a standalone TypeScript project or explicitly continue in Cloud. AI replies and payments in the demo are simulations.
 
+The Studio and demo follow your device by default. Choose **Switch theme** to override it. The browser only saves a manual light or dark preference for that site. Select **System** to clear it. Changing themes never saves or transfers your draft.
+
 [**Try the price alert**](https://coderocket.app/demo?template=crypto-price-alert) → Select **Start bot**, then **Trigger BTC** twice. You should get one alert. Change the threshold, run it again and open the exported TypeScript to see the rule you just edited.
 
 **Share a reproducible example.** In the hosted demo, choose Share a template, select public options and preview your link. Anyone with the link gets a fresh editable copy. Private edits, connections and chat history are excluded. Export your ZIP privately to keep the full project.

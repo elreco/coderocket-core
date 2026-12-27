@@ -143,8 +143,23 @@ try {
       await click(t('Apply', 'Appliquer'))
       await click(t('Visual editor', 'Éditeur visuel'))
       await expect(threshold).toHaveValue('4800')
-      await click(t('Theme', 'Thème'))
+      assert.deepEqual(await page.evaluate(() => [localStorage.length, sessionStorage.length]), [0, 0])
+      const appearance = page.getByRole('combobox', { name: t('Switch theme', 'Changer de thème') })
+      await appearance.click()
+      await page.getByRole('option', { name: t('Dark', 'Sombre'), exact: true }).click()
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+      assert.deepEqual(
+        await page.evaluate(() => [
+          localStorage.length,
+          localStorage.getItem('theme'),
+          sessionStorage.length,
+        ]),
+        [1, 'dark', 0],
+      )
       await capture('dark')
+      await appearance.click()
+      await page.getByRole('option', { name: t('System', 'Système'), exact: true }).click()
+      await expect(page.locator('html')).toHaveAttribute('data-appearance', 'system')
       await page.getByLabel(t('Bot name', 'Nom du bot'), { exact: true }).fill('sk-' + 'x'.repeat(35))
       await click(t('Export code', 'Exporter'))
       await expect(page.getByRole('alert')).toBeVisible()

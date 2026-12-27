@@ -3,8 +3,8 @@
 @import './workbench.css';
 /* Shared form primitives. All colors follow the active CodeRocket theme. */
 :root {
-  --field-edge: color-mix(in srgb, var(--line) 78%, var(--muted));
-  --field-hover: color-mix(in srgb, var(--link) 52%, var(--line));
+  --field-edge: color-mix(in srgb, var(--line) 24%, var(--muted));
+  --field-hover: var(--link);
   --field-active: color-mix(in srgb, var(--telegram) 11%, var(--white));
   --field-ring: 0 0 0 3px color-mix(in srgb, var(--telegram) 22%, transparent);
   --field-shadow: 0 1px 2px rgb(20 32 43 / 5%);
@@ -28,7 +28,6 @@
   font: 500 0.94rem/1.35 var(--cr-sans);
   box-shadow: var(--field-shadow);
   transition:
-    background-color 0.16s,
     border-color 0.16s,
     box-shadow 0.16s;
 }
@@ -59,6 +58,26 @@ button.crSelect:disabled {
   background: var(--soft);
   cursor: not-allowed;
   color: var(--muted);
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
+}
+:is(input, textarea)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+button.btn:disabled,
+button.icon:disabled {
+  color: var(--muted);
+  opacity: 1;
+  background: var(--soft);
+  border-color: var(--line);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+:is(input, textarea):autofill {
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  box-shadow: 0 0 0 1000px var(--white) inset;
 }
 :is(input[type='checkbox'], input[type='radio']) {
   width: 17px;
@@ -169,7 +188,6 @@ button.crSelect.compact {
   outline: none;
   border-radius: 9px;
   user-select: none;
-  transition: background-color 0.12s;
 }
 .crChoice[data-highlighted] {
   background: var(--soft);
@@ -307,10 +325,7 @@ button.crSelect.compact {
   font-weight: 650;
   border: 1px solid transparent;
   border-radius: 12px;
-  transition:
-    background 0.18s ease,
-    color 0.18s ease,
-    box-shadow 0.18s ease;
+  transition: box-shadow 0.18s ease;
 }
 .studioTabs button:hover {
   color: var(--ink);
@@ -525,4 +540,23 @@ button.crSelect.compact {
   height: auto;
   min-height: 40px;
   white-space: normal;
+}
+
+/* The first paint script resolves the icon before React takes over. */
+.crAppearanceList.crList {
+  min-width: 164px;
+}
+button.crAppearance .appearanceLight,
+button.crAppearance .appearanceDark,
+[data-appearance='light'] button.crAppearance .appearanceSystem,
+[data-appearance='dark'] button.crAppearance .appearanceSystem {
+  display: none;
+}
+[data-appearance='light'] button.crAppearance .appearanceLight,
+[data-appearance='dark'] button.crAppearance .appearanceDark {
+  display: block;
+}
+button.crAppearance[data-state='open'] {
+  background: var(--sky);
+  color: var(--link);
 }

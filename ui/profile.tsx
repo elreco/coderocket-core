@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, CircleUserRound, Plus, Trash2, X } from 'lucide-react'
+import { Camera, Check, CircleUserRound, Plus, Trash2, X } from 'lucide-react'
 import type { Flow } from '../engine'
 import { label } from '../engine'
 import { containsCredential } from '../lib/credentials'
@@ -17,7 +17,15 @@ type Profile = {
   commands: Menu[]
   photo?: string | null
 }
-export function ProfileButton({ id, fr, flow }: { id: string; fr: boolean; flow: Flow }) {
+type Props = {
+  id: string
+  fr: boolean
+  flow: Flow
+  // Static first-party assets supplied by the host, never by a bot or prompt.
+  portraits?: readonly { src: string; label: string }[]
+}
+
+export function ProfileButton({ id, fr, flow, portraits }: Props) {
   const dialog = useRef<HTMLDialogElement>(null),
     file = useRef<HTMLInputElement>(null)
   const [initial, setInitial] = useState<Profile>(),
@@ -27,6 +35,7 @@ export function ProfileButton({ id, fr, flow }: { id: string; fr: boolean; flow:
     [review, confirm] = useState(false)
   const [image, show] = useState<ImageBitmap>(),
     [pos, move] = useState(origin)
+  const [picked, setPicked] = useState('')
   const t = tFor(fr)
   useEffect(() => () => image?.close(), [image])
   function update(p: Partial<Profile>) {
@@ -56,12 +65,16 @@ export function ProfileButton({ id, fr, flow }: { id: string; fr: boolean; flow:
       wait(false)
     }
   }
-  async function pick(f: File) {
+  async function pick(f: File | HTMLImageElement) {
     warn('')
     wait(true)
     try {
-      if (!['image/jpeg', 'image/webp', 'image/png'].includes(f.type) || f.size > 8 * 1024 * 1024)
-        throw Error()
+      if (f instanceof File) {
+        if (!['image/jpeg', 'image/webp', 'image/png'].includes(f.type) || f.size > 8 * 1024 * 1024)
+          throw Error()
+      } else {
+        await f.decode()
+      }
       const img = await createImageBitmap(f)
       const photo = img.width * img.height <= 36000000 ? crop(img, origin) : ''
       if (!photo) {
@@ -69,14 +82,20 @@ export function ProfileButton({ id, fr, flow }: { id: string; fr: boolean; flow:
         throw Error()
       }
       show(img)
+      setPicked(f instanceof File ? '' : f.getAttribute('src') || '')
       move(origin)
       update({ photo })
     } catch {
       warn(
-        t(
-          'Choose a JPG, PNG or WebP under 8 MB, up to 36 megapixels.',
-          'Choisissez un JPG, PNG ou WebP de moins de 8 Mo, jusqu’à 36 mégapixels.',
-        ),
+        f instanceof File
+          ? t(
+              'Choose a JPG, PNG or WebP under 8 MB, up to 36 megapixels.',
+              'Choisissez un JPG, PNG ou WebP de moins de 8 Mo, jusqu’à 36 mégapixels.',
+            )
+          : t(
+              'This avatar could not load. Try another one.',
+              'Cet avatar est indisponible. Essayez un autre.',
+            ),
       )
     } finally {
       wait(false)
@@ -207,6 +226,40 @@ export function ProfileButton({ id, fr, flow }: { id: string; fr: boolean; flow:
             </div>
             {!review ? (
               <fieldset disabled={busy} className="crProfileForm">
+                {!!portraits?.length && (
+                  <div
+                    className="crPortraits"
+                    role="group"
+                    aria-label={t('Avatar options', 'Choix de l’avatar')}
+                  >
+                    <b>
+                      {t(
+                        'Pick an avatar or upload your own',
+                        'Choisissez un avatar ou importez le vôtre',
+                      )}
+                    </b>
+                    <div className="crPortraitsGrid">
+                      {portraits.map(({ src, label }) => {
+                        const active = !!image && picked === src
+                        return (
+                          <button
+                            key={src}
+                            aria-pressed={active}
+                            type="button"
+                            onClick={(e) => {
+                              const img = e.currentTarget.querySelector('img')
+                              if (img && !active) void pick(img)
+                            }}
+                          >
+                            <img src={src} width={54} height={54} alt="" />
+                            <span>{label}</span>
+                            {active && <Check size={17} aria-hidden="true" />}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
                 <div className="row flexible">
                   <input
                     hidden
@@ -221,7 +274,9 @@ export function ProfileButton({ id, fr, flow }: { id: string; fr: boolean; flow:
                   />
                   <Button type="button" onClick={() => file.current?.click()}>
                     <Camera size={17} />
-                    {t('Choose photo', 'Choisir une photo')}
+                    {portraits?.length
+                      ? t('Upload a photo', 'Importer une photo')
+                      : t('Choose photo', 'Choisir une photo')}
                   </Button>
                   {image && (
                     <Button
@@ -231,10 +286,12 @@ export function ProfileButton({ id, fr, flow }: { id: string; fr: boolean; flow:
                         update({ photo: initial?.photo })
                       }}
                     >
-                      {t('Undo crop', 'Annuler le recadrage')}
+                      {picked
+                        ? t('Undo avatar', 'Annuler le choix')
+                        : t('Undo crop', 'Annuler le recadrage')}
                     </Button>
                   )}
-                  {draft.photo !== null && (
+                  {initial?.photo !== null && draft.photo !== null && (
                     <Button
                       type="button"
                       onClick={() => {
@@ -249,7 +306,14 @@ export function ProfileButton({ id, fr, flow }: { id: string; fr: boolean; flow:
                 {draft.photo === undefined && (
                   <small>{t('Current picture unavailable.', 'Photo actuelle indisponible.')}</small>
                 )}
-                {image ? (
+                {image && picked ? (
+                  <small>
+                    {t(
+                      'Review before changing your public picture.',
+                      'Vérifiez votre choix avant de modifier la photo publique.',
+                    )}
+                  </small>
+                ) : image ? (
                   <div className="crCrop">
                     {(['zoom', 'x', 'y'] as const).map((k, i) => (
                       <label key={k}>

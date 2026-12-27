@@ -1,3 +1,4 @@
+import { firstPaint } from '../ui/appearance.ts'
 import { build } from 'esbuild'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -9,6 +10,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const hosted = process.argv.includes('--cloud')
 const outdir = hosted ? resolve('public/lab') : join(root, 'dist', 'lab')
 await mkdir(outdir, { recursive: true })
+await writeFile(join(outdir, 'appearance.js'), firstPaint)
 const result = await build({
   entryPoints: [join(root, 'web', 'demo.tsx')],
   bundle: true,
@@ -52,6 +54,7 @@ for (const fr of [false, true]) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title><meta name="description" content="${description}">${seo}
+<script src="/lab/appearance.js"></script>
 <link rel="icon" href="/icon.svg"><link rel="stylesheet" href="${asset('.css')}">
 <script defer src="${asset('.js')}"></script></head>
 <body><div id="root"><h1>${title}</h1><p>${description}</p><noscript>${fr ? 'Activez JavaScript pour ouvrir la démo.' : 'Enable JavaScript to run the demo.'}</noscript></div></body></html>`,

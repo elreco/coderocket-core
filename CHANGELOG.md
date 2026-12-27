@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Use the operating system theme by default. Choose light or dark across the Studio and playground on the same origin. Returning to System removes the saved preference. Changing the appearance never saves the demo project.
+
+- Hosts can provide an optional gallery of local avatar images. The standard self-hosted Studio keeps the file picker. An avatar only changes the public profile after review and confirmation.
+
 - Fix Telegram profile photo uploads from browsers that add a color profile to a cropped JPEG. The Studio removes the extra metadata locally and keeps server checks intact.
 
 ## 0.3.0-beta.1 · 2026-12-27

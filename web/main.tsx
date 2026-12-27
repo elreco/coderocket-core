@@ -1,3 +1,4 @@
+import { ThemePicker } from '../ui/theme-picker'
 import { SectionTabs } from '../ui/section-tabs'
 import { Sales, type SalesProps, type Order, type Revenue } from '../ui/sales'
 import { recipes } from '../ui/recipes'
@@ -12,8 +13,6 @@ import {
   ArrowRight,
   ArrowLeft,
   Download,
-  Sun,
-  Moon,
   Copy,
   Play,
   Square,
@@ -138,7 +137,6 @@ function App() {
   const [prompt, setPrompt] = useState(''),
     [model, setModel] = useState('Local'),
     [filter, setFilter] = useState('all')
-  const [theme, setTheme] = useState(localStorage.getItem('theme') || 'light')
   const upload = useRef<HTMLInputElement>(null)
   const dirty = !!project && JSON.stringify(flow) !== JSON.stringify(project.draft)
   const safe = () =>
@@ -151,10 +149,6 @@ function App() {
     const timeout = window.setTimeout(() => setNotice(''), 3200)
     return () => clearTimeout(timeout)
   }, [notice])
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    localStorage.setItem('theme', theme)
-  }, [theme])
   useEffect(() => {
     if (!dirty) return
     function leave(e: BeforeUnloadEvent) {
@@ -282,12 +276,7 @@ function App() {
             <a className="lang" href={(fr ? '/' : '/fr') + location.search} hrefLang={fr ? 'en' : 'fr'}>
               {fr ? 'EN' : 'FR'}
             </a>
-            <IconButton
-              label={t('Theme', 'Thème')}
-              onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-            >
-              {theme === 'light' ? <Moon /> : <Sun />}
-            </IconButton>
+            <ThemePicker fr={fr} />
           </div>
         </div>
       </header>

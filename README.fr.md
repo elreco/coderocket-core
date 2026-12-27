@@ -16,6 +16,8 @@ Gardez un bot entièrement gratuit ou activez des abonnements, des achats à l�
 
 La démo fonctionne dans l’onglet sans inscription, jeton ni clé. Les paiements et réponses IA y sont simulés. La démo hébergée propose aussi un transfert explicite vers [CodeRocket Cloud](https://coderocket.app/fr#pricing) pour bénéficier de l’IA intégrée et de l’hébergement géré. Pour continuer en local, exportez le ZIP et importez son fichier `bot.json` dans le Studio.
 
+Le Studio et la démo suivent le thème de votre appareil par défaut. Le menu **Changer de thème** permet de choisir **Clair** ou **Sombre** pour ce site. Sélectionnez **Système** pour effacer cette préférence locale. Ce réglage n’enregistre ni ne transfère votre brouillon.
+
 **Préversion publique v0.3.0-beta.1** · Seul le moteur dispose de la licence MIT. Vérifiez la [couverture du Studio et du runner](docs/licensing.md) avant de livrer le code à un client.
 
 [![Démo du simulateur, modification du seuil puis export](docs/demo.gif)](https://coderocket.app/fr/demo)
