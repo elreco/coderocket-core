@@ -29,6 +29,8 @@
   --metal: #c6d9e8;
   --muted: #51687b;
   --white: #fff;
+  --cr-field: #f1f8fe;
+  --cr-composer: #dff1ff;
   --soft: #ecf2f7;
   --danger: #bf3238;
   --success: #06745d;
@@ -46,6 +48,8 @@
   --paper: #0e1723;
   --cloud: #24384a;
   --white: #182637;
+  --cr-field: #23394e;
+  --cr-composer: #263f56;
   --line: #3a5064;
   --soft: #233448;
   --muted: #b1c6d8;

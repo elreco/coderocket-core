@@ -22,7 +22,7 @@
   min-height: var(--control, 42px);
   border: 1px solid var(--field-edge);
   border-radius: var(--radius);
-  background: var(--white);
+  background: var(--cr-field);
   color: var(--ink);
   padding: 10px 12px;
   font: 500 0.94rem/1.35 var(--cr-sans);
@@ -77,7 +77,7 @@ button.icon:disabled {
 :is(input, textarea):autofill {
   -webkit-text-fill-color: var(--ink);
   caret-color: var(--ink);
-  box-shadow: 0 0 0 1000px var(--white) inset;
+  box-shadow: 0 0 0 1000px var(--cr-field) inset;
 }
 :is(input[type='checkbox'], input[type='radio']) {
   width: 17px;
