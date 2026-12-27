@@ -395,6 +395,8 @@ export function Builder({ flow, change, fr, providers, attempt, previewOnly, sal
           </div>
           <DndContext
             id="blocks"
+            // Keep drag announcements outside the subtree hidden by a modal select.
+            accessibility={{ container: typeof document === 'undefined' ? undefined : document.body }}
             sensors={sensors}
             collisionDetection={closestCenter}
             onDragEnd={({ active, over }) => {

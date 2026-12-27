@@ -1,4 +1,6 @@
-.builder,
+.builder {
+  min-width: 0;
+}
 .crSales,
 .biz {
   min-width: 0;
@@ -283,10 +285,15 @@
 .bizEmpty svg {
   color: var(--link);
 }
-@container (max-width:440px) {
+@media (max-width: 580px) {
   .builder > .switch button,
-  .biz > .switch button,
   .studio .builder > .switch button {
+    padding: 9px 5px;
+    font-size: 13px;
+  }
+}
+@container (max-width:440px) {
+  .biz > .switch button {
     padding: 9px 5px;
     font-size: 13px;
   }

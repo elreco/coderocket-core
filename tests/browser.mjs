@@ -69,7 +69,29 @@ try {
       await page.keyboard.press('Enter')
       await expect(page.getByRole('listbox')).toHaveCount(0)
       await expect(page.locator('.builder')).not.toHaveAttribute('aria-hidden', 'true')
-      await expect(direction).toHaveAttribute('data-value', 'lt')
+      try {
+        await expect(direction).toHaveAttribute('data-value', 'lt')
+      } catch (error) {
+        console.error(
+          'Editor after keyboard selection',
+          await page.locator('.builder').evaluate((root) => {
+            const el = root.querySelector('.crSelect')
+            return {
+              focus: document.activeElement?.className,
+              value: el?.getAttribute('data-value'),
+              hidden: el?.closest('[aria-hidden=true],[inert]')?.className,
+              role: el?.getAttribute('role'),
+              size: [root.clientWidth, root.clientHeight],
+              visibility: getComputedStyle(root).visibility,
+              hiddenChildren: Array.from(root.children).map((c) => [
+                c.className,
+                c.getAttribute('aria-hidden'),
+              ]),
+            }
+          }),
+        )
+        throw error
+      }
       await expect(direction).toBeFocused()
       await direction.press('Enter')
       await page.getByRole('option', { name: fr ? 'Au-dessus' : 'Above' }).click()
