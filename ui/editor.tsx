@@ -171,7 +171,7 @@ function Rule({
       </div>
       {expanded && (
         <div className="stack ruleBody">
-          <div className="row fields">
+          <div className={price ? 'row fields priceFields' : 'row fields'}>
             {s.kind !== 'assistant' && (
               <Field title={keyLabel}>
                 <input

@@ -1,6 +1,21 @@
 :root {
+  --cr-sans: var(--dm, 'DM Sans Variable'), Arial, sans-serif;
+  --cr-display: var(--fraunces, 'Fraunces Variable'), Georgia, serif;
+  --cr-title-weight: 800;
+  --cr-italic-weight: 550;
+  --cr-brand-weight: 850;
+  --cr-title-spacing: -0.069em;
+  --cr-title-leading: 1.07;
+  --cr-brand-size: 26px;
+  --cr-brand-spacing: -1.55px;
+  --cr-body-size: 16px;
+  --cr-label-weight: 600;
+  --cr-editor-title: clamp(28px, 3vw, 42px);
   --telegram: #2aabee;
   --telegram-end: #229ed9;
+  --cr-primary-fill: linear-gradient(180deg, var(--telegram), var(--telegram-end));
+  --cr-primary-border: 1.5px solid #1d1c19;
+  --cr-primary-shadow: 0 2px var(--on-accent);
   --accent: var(--telegram);
   --link: #066990;
   --focus: #147cc5;

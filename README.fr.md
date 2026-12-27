@@ -1,6 +1,6 @@
-![CodeRocket Core, création visuelle ou assistée par IA](docs/cover.png)
+[![CodeRocket Core, ouvrir la démo du créateur de bots Telegram](docs/cover.png)](https://coderocket.app/fr/demo)
 
-[Site](https://coderocket.app/fr/core) · [English](README.md) · [Connecteurs](docs/connectors.md) · [Vérifications](docs/verification.md)
+[Guide d’auto-hébergement](https://coderocket.app/fr/core) · [Version Cloud](https://coderocket.app/fr) · [English](README.md) · [Connecteurs](docs/connectors.md) · [Vérifications](docs/verification.md)
 
 # CodeRocket Core · Créer et auto-héberger un bot Telegram
 

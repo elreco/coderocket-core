@@ -1,10 +1,8 @@
-![CodeRocket Core. Build Telegram bots visually or with AI.](docs/cover.png)
+[![CodeRocket Core. Try the interactive Telegram bot builder.](docs/cover.png)](https://coderocket.app/demo)
 
 # CodeRocket Core · Self-hosted Telegram bot builder
 
 **Build Telegram bots visually or with AI. Test locally. Export real code. Deploy anywhere.**
-
-**Build Telegram bots with AI. Turn them into businesses.** Keep a bot entirely free or use the [Monetization Center](docs/monetization.md) for memberships, one-time purchases and prepaid credits. Core takes no cut of your sales.
 
 [**Try the interactive demo**](https://coderocket.app/demo) · [Install with Docker](#quick-start) · [Browse 14 templates](#telegram-bot-templates) · [Français](README.fr.md)
 
@@ -14,7 +12,7 @@ Drag blocks into place, simulate a Telegram conversation and download a standalo
 
 [![Core verification](https://github.com/elreco/coderocket-core/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/elreco/coderocket-core/actions/workflows/verify.yml)
 
-[Website](https://coderocket.app/core) · [Quick start](#quick-start) · [Connect Telegram](#connect-telegram) · [Export](#run-an-exported-bot) · [Connectors](docs/connectors.md) · [Verification](docs/verification.md) · [Français](README.fr.md)
+[Self-hosting guide](https://coderocket.app/core) · [Hosted Cloud](https://coderocket.app/) · [Connect Telegram](#connect-telegram) · [Export](#run-an-exported-bot) · [Connectors](docs/connectors.md) · [Verification](docs/verification.md) · [Français](README.fr.md)
 
 Core needs no CodeRocket account, subscription or cloud endpoint. You control the host, tokens and data. Local rules, version history and the simulator work without API keys. Your hosting and any external API usage are your responsibility.
 
@@ -54,6 +52,8 @@ For crypto, prices or inventory, switch **Monitor** to **Over time**. Pick a dur
 In production, each subscriber starts with the first fresh observation after `/start`. The engine reports the change and the observed range, using the next available sample when a report is due. It cannot reconstruct earlier prices or guarantee delivery at a precise second. Use `/stop` to unsubscribe. Send `/start` after completion to start again.
 
 ## Telegram bot templates
+
+Keep a bot entirely free or use the [Monetization Center](docs/monetization.md) for memberships, one-time purchases and prepaid credits. Core takes no cut of your sales.
 
 Choose **Use cases** in the local library. Each copy gets its own block IDs and access rules. The links below open bilingual guides with a browser demo.
 

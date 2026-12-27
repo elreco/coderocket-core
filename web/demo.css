@@ -141,6 +141,13 @@ summary {
     font-size: 20px;
   }
   header .install {
+    font-size: 13px;
+    gap: 4px;
+  }
+  header .install svg {
+    display: none;
+  }
+  header .brand .pill {
     display: none;
   }
   .labButtons {

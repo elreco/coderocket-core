@@ -122,7 +122,7 @@ function Playground() {
               target="_blank"
               rel="noopener"
             >
-              {t('Get Core', 'Ouvrir Core')} <ArrowUpRight size={16} />
+              {__HOSTED__ ? 'Core' : 'Studio'} <ArrowUpRight size={16} />
             </a>
             <a
               className="lang"

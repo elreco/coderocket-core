@@ -14,9 +14,9 @@ button,
 input,
 textarea,
 select {
-  font-family: 'DM Sans Variable', system-ui, sans-serif;
+  font-family: var(--cr-sans);
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--cr-body-size);
 }
 body {
   background: var(--paper);
@@ -100,7 +100,7 @@ h1 {
   font-size: clamp(30px, 4vw, 48px);
   letter-spacing: -0.055em;
   line-height: 1.1;
-  font-weight: 760;
+  font-weight: var(--cr-title-weight);
 }
 h2 {
   display: flex;
@@ -121,7 +121,7 @@ header > div {
   height: 74px;
 }
 .shell {
-  width: min(1140px, 92%);
+  width: min(1200px, 88%);
   margin: auto;
 }
 main {
@@ -177,9 +177,10 @@ main {
   gap: 7px;
 }
 .brand {
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.055em;
+  font-size: var(--cr-brand-size);
+  font-weight: var(--cr-brand-weight);
+  letter-spacing: var(--cr-brand-spacing);
+  line-height: normal;
 }
 .pill,
 .kicker,
@@ -215,10 +216,10 @@ main {
   justify-content: center;
   height: 42px;
   padding: 0 15px;
-  border-radius: 11px;
+  border-radius: 10px;
   font-size: 14px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: normal;
 }
 .icon,
 .lang {
@@ -233,9 +234,13 @@ main {
   height: 18px;
   flex-shrink: 0;
 }
-.quiet,
-.danger {
-  background: var(--soft);
+.btn.quiet,
+.btn.danger {
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+.btn.quiet:hover:enabled {
+  border-color: var(--ink);
 }
 .danger {
   color: var(--danger);
@@ -263,7 +268,7 @@ main {
   border: 1px solid var(--line);
   border-radius: var(--panel);
   background: var(--white);
-  box-shadow: 0 3px 8px #18394e06;
+  box-shadow: var(--shadow);
   padding: 22px;
 }
 .intro {
@@ -418,6 +423,11 @@ section h2 + .grid {
     transform: rotate(360deg);
   }
 }
+@media (max-width: 1050px) {
+  .shell {
+    width: 92%;
+  }
+}
 @media (max-width: 850px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -452,6 +462,9 @@ section h2 + .grid {
     padding: 0 11px;
     gap: 7px;
   }
+  .shell {
+    width: 90%;
+  }
   .brand {
     font-size: 19px;
     gap: 6px;
@@ -473,15 +486,6 @@ section h2 + .grid {
   .switch button {
     font-size: 13px;
     padding: 10px 7px;
-  }
-  .nav .switch {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(5, auto);
-  }
-  .nav .switch button {
-    font-size: clamp(11px, 3.2vw, 13px);
-    padding: 11px 1px;
   }
   .nav .btn {
     width: 100%;
@@ -512,5 +516,91 @@ section h2 + .grid {
   * {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+html {
+  scroll-padding-top: 88px;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 16;
+  background: var(--paper);
+}
+header .brand img {
+  width: 38px;
+  height: 38px;
+  transform: rotate(-6deg);
+}
+@media (min-width: 851px) {
+  .shell .columns > :is(.sim, .previewPanel) {
+    top: 90px;
+    max-height: calc(100dvh - 106px);
+    overflow: auto;
+  }
+}
+@media (max-width: 660px) {
+  header .brand {
+    font-size: 19px;
+    letter-spacing: -1.2px;
+    gap: 6px;
+  }
+  header .brand img {
+    width: 31px;
+    height: 31px;
+  }
+  header .brand .pill {
+    font-size: 11px;
+    padding: 3px 6px;
+  }
+  header .shell.row {
+    gap: 4px;
+  }
+  header .shell.row > div.row {
+    gap: 4px;
+  }
+}
+@media (max-width: 380px) {
+  header .brand {
+    font-size: 17px;
+  }
+  header .brand .pill {
+    display: none;
+  }
+  header .lang,
+  header .icon {
+    width: 34px;
+  }
+}
+
+.btn.small {
+  letter-spacing: -0.3px;
+  gap: 12px;
+}
+.btn.primary {
+  background: var(--cr-primary-fill);
+  border: var(--cr-primary-border);
+  box-shadow: var(--cr-primary-shadow);
+}
+.btn.primary:hover:enabled {
+  background: #71cefa;
+  box-shadow: var(--cr-primary-shadow);
+}
+@media (max-width: 570px) {
+  .btn.small {
+    gap: 7px;
+  }
+}
+.openingStudio {
+  padding-block: 36px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: var(--cr-label-weight);
+  animation: showOpening 0.16s ease-out 0.15s backwards;
+}
+@keyframes showOpening {
+  from {
+    opacity: 0;
   }
 }

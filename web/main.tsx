@@ -1,3 +1,4 @@
+import { SectionTabs } from '../ui/section-tabs'
 import { Sales, type SalesProps, type Order, type Revenue } from '../ui/sales'
 import { recipes } from '../ui/recipes'
 import { containsCredential } from '../lib/credentials'
@@ -5,6 +6,9 @@ import { ModelPicker } from '../ui/controls'
 import { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  Blocks,
+  Settings2,
+  ListChecks,
   ArrowRight,
   ArrowLeft,
   Download,
@@ -124,6 +128,8 @@ function App() {
   const [project, setProject] = useState<Project>()
   const [flow, setFlow] = useState<Flow>()
   const [panel, setPanel] = useState('build')
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const opening = loadState === 'loading'
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [notice, setNotice] = useState('')
@@ -174,24 +180,39 @@ function App() {
       )
       .finally(() => setBusy(false))
   }
-  function open(p?: Project) {
+  function selectPanel(value: string, target = project?.id) {
+    const next = ['build', 'run', 'history', 'logs', 'settings'].includes(value) ? value : 'build'
+    setPanel(next)
+    const query = new URLSearchParams()
+    if (target) query.set('id', target)
+    if (target && next !== 'build') query.set('panel', next)
+    history.replaceState(null, '', location.pathname + (query.size ? '?' + query.toString() : ''))
+  }
+  function open(p?: Project, panel = 'build') {
     setProject(p)
     setFlow(p?.draft)
-    setPanel('build')
+    selectPanel(panel, p?.id || '')
     setError('')
-    window.history.replaceState(null, '', location.pathname + (p ? '?id=' + p.id : ''))
     window.scrollTo(0, 0)
   }
   async function refresh() {
     setHome(await api('list'))
   }
-  useEffect(() => {
+  function loadStudio() {
+    setLoadState('loading')
     attempt(async () => {
-      await refresh()
-      const selected = new URLSearchParams(location.search).get('id')
-      if (selected) open(await api('detail', { id: selected }))
+      try {
+        const query = new URLSearchParams(location.search)
+        const id = query.get('id')
+        await refresh()
+        if (id) open(await api('detail', { id }), query.get('panel') || 'build')
+        setLoadState('ready')
+      } catch {
+        setLoadState('failed')
+      }
     })
-  }, [])
+  }
+  useEffect(loadStudio, [])
   function create(flow: Flow) {
     attempt(async () => open(await api('create', { flow })))
   }
@@ -234,7 +255,17 @@ function App() {
     <>
       <header>
         <div className="shell row spread">
-          <button className="brand row" onClick={back}>
+          <button
+            className="brand row"
+            onClick={
+              loadState === 'failed'
+                ? () => {
+                    selectPanel('build', '')
+                    loadStudio()
+                  }
+                : back
+            }
+          >
             <img src="/icon.svg" width="36" height="36" alt="" />
             CodeRocket <span className="pill">Core</span>
           </button>
@@ -258,8 +289,8 @@ function App() {
           </div>
         </div>
       </header>
-      <main className="shell" aria-busy={busy}>
-        {(error || notice || busy) && (
+      <main className="shell" aria-busy={opening || busy}>
+        {!opening && (error || notice || busy) && (
           <div className={'toast row ' + (error ? 'error' : '')} role={error ? 'alert' : 'status'}>
             {error ? <TriangleAlert /> : busy ? <RefreshCw className="spin" /> : <Check />}
             {error || (busy ? t('Working…', 'En cours…') : notice)}
@@ -275,7 +306,32 @@ function App() {
           </div>
         )}
         <fieldset disabled={busy}>
-          {!project || !flow ? (
+          {opening ? (
+            <div role="status" className="openingStudio row">
+              <RefreshCw size={17} className="spin" aria-hidden="true" />
+              {t('Opening Studio…', 'Ouverture du Studio…')}
+            </div>
+          ) : loadState === 'failed' ? (
+            <section className="surface stack" role="alert">
+              <h2>{t('Couldn’t open Studio.', 'Impossible d’ouvrir le Studio.')}</h2>
+              <p>
+                {t(
+                  'Check that Core is running and this project still exists.',
+                  'Vérifiez que Core est démarré et que ce projet existe encore.',
+                )}
+              </p>
+              <div className="row wrap">
+                <Button tone="primary" onClick={loadStudio}>
+                  {t('Retry', 'Réessayer')}
+                </Button>
+                {location.search && (
+                  <a className="btn quiet" href={location.pathname}>
+                    {t('My bots', 'Mes bots')}
+                  </a>
+                )}
+              </div>
+            </section>
+          ) : !project || !flow ? (
             <div className="home">
               {home.bots.length > 0 && (
                 <section>
@@ -467,11 +523,18 @@ function App() {
                 </small>
               </div>
               <div className="row wrap spread nav">
-                <Tabs
+                <SectionTabs
+                  icons={{
+                    build: Blocks,
+                    run: Play,
+                    history: History,
+                    logs: ListChecks,
+                    settings: Settings2,
+                  }}
                   name={t('Studio sections', 'Sections du studio')}
                   selected={panel}
                   onSelect={(v) => {
-                    setPanel(v)
+                    selectPanel(v)
                     setNotice('')
                     setError('')
                   }}
@@ -484,7 +547,7 @@ function App() {
                   ]}
                 />
                 {panel === 'build' && (
-                  <Button tone="ink" disabled={dirty} onClick={() => setPanel('run')}>
+                  <Button tone="ink" disabled={dirty} onClick={() => selectPanel('run')}>
                     <Play />
                     {t('Run bot', 'Lancer le bot')}
                   </Button>

@@ -109,6 +109,15 @@ try {
       await expect(threshold).toHaveValue('85000')
       await click(fr ? 'Enregistrer' : 'Save')
       await click(fr ? 'Historique' : 'History')
+      await expect(page).toHaveURL(/panel=history/)
+      await page.route('**/api/app', (route) => route.abort(), { times: 1 })
+      await page.reload()
+      await expect(page.getByRole('alert')).toBeVisible()
+      await expect(page.locator('.home')).toHaveCount(0)
+      await click(fr ? 'Réessayer' : 'Retry')
+      await expect(page.locator('.studioTabs [aria-pressed=true]')).toHaveText(
+        fr ? 'Historique' : 'History',
+      )
       await click(fr ? 'Restaurer v1' : 'Restore v1')
       await expect(threshold).toHaveValue('70000')
       const download = page.waitForEvent('download')
@@ -134,7 +143,7 @@ try {
         'PASS',
         lang,
         width,
-        'editor, simulator, save, restore, export, local alert, theme, pause, no external traffic',
+        'editor, simulator, save, failed load, retry on History, restore, export, local alert, theme, pause, no external traffic',
       )
     }
 } finally {
