@@ -108,6 +108,14 @@ test('BYOK generation uses the operator key, rejects untrusted script output (mo
   })
   const draft = await localAI.generate('alerte bitcoin', 'fr', 'OpenAI')
   assert.equal(draft.steps[0].kind, 'crypto')
+  flow.steps[0].tracking = { durationMinutes: 2160, everyMinutes: 45 }
+  flow.steps[0].key = 'ethereum'
+  const watch = await localAI.generate(
+    'suis Ethereum pendant 36 heures, point toutes les 45 minutes',
+    'fr',
+    'OpenAI',
+  )
+  assert.deepEqual(watch.steps[0].tracking, flow.steps[0].tracking)
   flow = template('script', 'fr')
   await assert.rejects(localAI.generate('script', 'fr', 'OpenAI'), /generation/)
 })
@@ -185,4 +193,49 @@ test('mock Telegram polling, Stars rejects forged payment, renewals, expiration 
   await rt.flush(id)
   assert.equal(calls.filter((c) => c.method === 'sendMessage').length, 2)
   db.close()
+})
+
+test('Monitoring uses each subscriber’s clock, coalesces delayed samples and stops at the last report', () => {
+  const flow = template('crypto', 'en'),
+    step = flow.steps[0]
+  step.tracking = { durationMinutes: 400, everyMinutes: 90 }
+  step.key = 'ethereum'
+  const trigger = (value: number) => ({ type: 'price' as const, key: step.key, value, text: '' })
+  const start = { type: 'message' as const, text: '/start' }
+  const price = (state: Parameters<typeof run>[2], minute: number, value: number) =>
+    run(flow, trigger(value), state, [], undefined, {}, minute * 60000)
+  const first = price(run(flow, start).memory, 20, 20)
+  assert.equal(first.effects.length, 1)
+  assert.equal(price(first.memory, 20, 20).effects.length, 0)
+  const low = price(first.memory, 30, 10)
+  assert.equal(low.effects.length, 0)
+  assert.equal(first.memory.tracking?.[step.id].low, 20)
+  const delayed = price(low.memory, 302, 30)
+  assert.equal(delayed.effects.length, 1)
+  assert.match(delayed.effects[0].text, /20 → 30 \(\+50%\)/)
+  assert.match(delayed.effects[0].text, /10 \/ 30/)
+  assert.equal(price(delayed.memory, 303, 32).effects.length, 0)
+  const end = price(delayed.memory, 420, 15)
+  assert.equal(end.effects.length, 1)
+  assert.match(end.effects[0].text, /Final report/)
+  assert.equal(price(end.memory, 610, 100).effects.length, 0)
+  assert.equal(price(run(flow, start, end.memory).memory, 615, 45).effects.length, 1)
+  assert.equal(
+    price(run(flow, { ...start, text: '/stop' }, low.memory).memory, 420, 0).effects.length,
+    0,
+  )
+  step.tracking = { durationMinutes: 55, everyMinutes: 0 }
+  const finalOnly = price(first.memory, 500, 0)
+  assert.equal(finalOnly.effects.length, 0)
+  assert.doesNotMatch(price(finalOnly.memory, 555, 30).effects[0].text, /Infinity|NaN|%/)
+  step.tracking = { durationMinutes: 0, everyMinutes: 0 }
+  assert.equal(scenario.safeParse(flow).success, false)
+  step.tracking = { durationMinutes: 0, everyMinutes: 60 }
+  const offer = block('member', 'en')
+  flow.steps.push(offer)
+  step.requires = offer.id
+  assert.equal(price(first.memory, 900, 77).effects.length, 0)
+  assert.equal(run(flow, trigger(77), first.memory, [offer.id]).effects.length, 1)
+  Object.assign(offer, { tracking: step.tracking })
+  assert.equal(scenario.safeParse(flow).success, false)
 })

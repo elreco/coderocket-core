@@ -22,6 +22,18 @@ export function parseQuestion(line: string) {
   const [prompt, ...options] = line.split('|').map((v) => v.trim())
   return { prompt, options }
 }
+export const trackingSchema = z
+  .object({
+    durationMinutes: z.number().int().min(0).max(5_256_000),
+    everyMinutes: z.number().int().min(0).max(5_256_000),
+  })
+  .strict()
+  .refine((v) => v.durationMinutes > 0 || v.everyMinutes > 0, 'Choose an interval or a duration')
+
+export function span(minutes: number, fr: boolean) {
+  if (minutes % 1440 === 0) return minutes / 1440 + (fr ? ' j' : ' d')
+  return minutes % 60 === 0 ? minutes / 60 + ' h' : minutes + ' min'
+}
 export const stepSchema = z
   .object({
     id: z.string().uuid(),
@@ -30,6 +42,7 @@ export const stepSchema = z
     key: z.string().trim().max(120),
     amount: z.number().min(0).max(1e14),
     below: z.boolean(),
+    tracking: trackingSchema.optional(),
     connector: z.enum(connectors),
     offer: offerSchema.optional(),
     meter: meterSchema.optional(),
@@ -41,6 +54,7 @@ export const stepSchema = z
     const check = (v: boolean, field: string) => {
       if (!v) c.addIssue({ code: 'custom', path: [field], message: 'Invalid ' + field })
     }
+    if (s.tracking) check(['crypto', 'price', 'stock'].includes(s.kind), 'tracking')
     if (s.questions) {
       check(
         formKinds.includes(s.kind) &&
@@ -129,8 +143,8 @@ const rules: Partial<Record<Kind, RegExp>> = {
 }
 export const unsupportedMessage = (fr: boolean) =>
   fr
-    ? 'Cette demande dépasse les blocs disponibles. Essayez un modèle, ajoutez une connexion ou adaptez le code exporté.'
-    : 'This request needs more than the available blocks. Try a template, add a connection or extend the exported code.'
+    ? 'Je n’ai pas pu construire ce scénario. Précisez l’événement à surveiller, le message à envoyer et à quel moment. Pour une action externe, indiquez le service à connecter.'
+    : 'I couldn’t build this workflow. Describe what should trigger it, what to send and when. If it needs an external action, name the service to connect.'
 export function needsExternalAction(prompt: string) {
   return /\b(?:auto[- ]?trad(?:e|ing)|place (?:an? )?(?:buy |sell )?orders?|passer? (?:des |un )?ordres?|trad(?:e|ing) automatique|execute trades?|ach[eè]te[r]? (?:du |des )?(?:bitcoin|btc|eth)\b|(?:buy|sell) (?:bitcoin|btc|eth)\b)/i.test(
     prompt,
@@ -238,7 +252,17 @@ export type Signal = {
   id?: string
   step?: string
 }
+type Observation = {
+  config: string
+  start: number
+  first: number
+  low: number
+  high: number
+  interval: number
+  done: boolean
+}
 export type Memory = {
+  tracking?: Record<string, Observation>
   business?: Usage
   active?: boolean
   seen?: Record<string, string>
@@ -250,6 +274,57 @@ export type Effect = {
   step?: Step
   grant?: Grant
   code?: string
+}
+// Use elapsed time rather than counting polls. A delayed poll can deliver one
+// current report, never a burst of missed messages or fabricated history.
+function observe(s: Step, memory: Memory, value: number, now: number, fr: boolean) {
+  const { durationMinutes: duration, everyMinutes: every } = s.tracking!
+  const config = JSON.stringify([s.kind, s.key, duration, every, s.requires])
+  const existing = memory.tracking?.[s.id]
+  const continuing = existing?.config === config
+  const state = continuing
+    ? { ...existing }
+    : { config, start: now, first: value, low: value, high: value, interval: 0, done: false }
+  if (state.done || now < state.start) return
+  const elapsed = (now - state.start) / 60000
+  const interval = every ? Math.floor(elapsed / every) : 0
+  state.low = Math.min(state.low, value)
+  state.high = Math.max(state.high, value)
+  state.done = duration > 0 && elapsed >= duration
+  const due = state.done || (!!every && (!continuing || interval > state.interval))
+  state.interval = interval
+  memory.tracking = { ...memory.tracking, [s.id]: state }
+  if (!due) return
+  const number = new Intl.NumberFormat(fr ? 'fr-FR' : 'en-US', { maximumSignificantDigits: 9 })
+  const fmt = (n: number) => number.format(n)
+  const delta = (value - state.first) / Math.abs(state.first)
+  const change = Number.isFinite(delta)
+    ? ' (' +
+      new Intl.NumberFormat(fr ? 'fr-FR' : 'en-US', {
+        style: 'percent',
+        maximumFractionDigits: 2,
+        signDisplay: 'exceptZero',
+      }).format(delta) +
+      ')'
+    : ''
+  if (!continuing) return (fr ? 'Début du suivi' : 'Tracking started') + ' · ' + fmt(value)
+  const title = state.done ? (fr ? 'Bilan final' : 'Final report') : fr ? 'Suivi' : 'Update'
+  return (
+    title +
+    ' · ' +
+    span(Math.floor(elapsed), fr) +
+    '\n' +
+    fmt(state.first) +
+    ' → ' +
+    fmt(value) +
+    change +
+    '\n' +
+    (fr ? 'Min. / max. observés' : 'Observed low / high') +
+    ' · ' +
+    fmt(state.low) +
+    ' / ' +
+    fmt(state.high)
+  )
 }
 export function run(
   flow: Flow,
@@ -300,11 +375,18 @@ export function run(
   }
   if (msg && cmd === '/stop') {
     memory.active = false
+    delete memory.tracking
     emit(t('Unsubscribed. Send /start to return.', 'Désabonné. Envoyez /start pour revenir.'))
     return finish()
   }
   if (msg && cmd === '/start') {
     memory.active = true
+    if (memory.tracking)
+      memory.tracking = Object.fromEntries(
+        Object.entries(memory.tracking).filter(
+          ([id, v]) => !v.done && flow.steps.some((s) => s.id === id && s.tracking),
+        ),
+      )
     const hints = flow.steps
       .filter((s) => business.access(s).ok)
       .map((s) =>
@@ -313,7 +395,17 @@ export function run(
           : s.kind === 'quiz'
             ? s.text
             : ['crypto', 'price', 'stock'].includes(s.kind)
-              ? s.key + (s.below ? ' < ' : ' > ') + s.amount
+              ? s.tracking
+                ? [
+                    s.key,
+                    s.tracking.durationMinutes
+                      ? span(s.tracking.durationMinutes, fr)
+                      : t('Ongoing', 'En continu'),
+                    s.tracking.everyMinutes
+                      ? t('Every ', 'Toutes les ') + span(s.tracking.everyMinutes, fr)
+                      : t('Final report only', 'Bilan final uniquement'),
+                  ].join(' · ')
+                : s.key + (s.below ? ' < ' : ' > ') + s.amount
               : [
                     'deal',
                     'member',
@@ -412,6 +504,17 @@ export function run(
         event.key?.toUpperCase() === s.key.toUpperCase() &&
         event.value != null
       ) {
+        if (!Number.isFinite(event.value)) continue
+        if (s.tracking) {
+          delete memory.seen[s.id]
+          const report = observe(s, memory, event.value, now, fr)
+          if (report) emit(text + '\n' + report, s)
+          continue
+        }
+        if (memory.tracking?.[s.id]) {
+          memory.tracking = { ...memory.tracking }
+          delete memory.tracking[s.id]
+        }
         const hit = s.below ? event.value < s.amount : event.value > s.amount
         memory.seen[s.id] = hit ? '1' : '0'
         if (hit && prev !== '1') emit(text, s)

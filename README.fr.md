@@ -38,6 +38,12 @@ Ouvrez [le studio local en français](http://127.0.0.1:3218/fr). La construction
 3. Dans **Exécuter**, choisissez **Lancer localement**. Envoyez `/start`, puis deux prix de 71 000 et 72 000. Consultez **Journaux**. La notification correspond au premier franchissement.
 4. Cliquez sur **Exporter le code** et décompressez l’archive ailleurs. Le [guide d’export](export/README.md) explique comment relancer le bot seul avec Docker ou Node.
 
+### Suivre une évolution
+
+Dans un bloc crypto, prix ou stock, choisissez **Suivi → Dans le temps**. Réglez la durée et la fréquence ou demandez à votre IA « Suis ETH pendant 36 heures avec un bilan toutes les 3 heures ». Une durée nulle prolonge le suivi sans limite. Un intervalle nul réserve l’envoi au bilan final. Dans le simulateur, démarrez le bot, cliquez sur **Relever** puis avancez le temps sans appeler de service externe.
+
+Le premier relevé après `/start` sert de référence pour chaque abonné. Le premier relevé disponible après chaque échéance déclenche le bilan, avec la variation et les extrêmes observés. Les cours antérieurs ne sont pas reconstitués. Utilisez `/stop` pour vous désabonner ou `/start` pour relancer un suivi terminé.
+
 ## Quatorze modèles de bots Telegram
 
 Choisissez **Cas d’usage** dans la bibliothèque du studio. Le [bac à sable local](http://127.0.0.1:3218/fr/demo) permet d’essayer un projet sans écriture en base.

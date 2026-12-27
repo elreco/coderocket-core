@@ -35,6 +35,7 @@ import {
   type Flow,
   type Signal,
   type Memory,
+  span,
   scenario,
 } from '../engine'
 import { Art, tFor, api } from './common'
@@ -48,6 +49,52 @@ type EditProps = {
   /** Omit to use the server's default without a provider picker. */
   providers?: string[]
   attempt: (fn: () => Promise<any>) => void
+}
+function Period({
+  value,
+  label,
+  fr,
+  change,
+}: {
+  value: number
+  label: string
+  fr: boolean
+  change: (minutes: number) => void
+}) {
+  const t = tFor(fr)
+  const [unit, setUnit] = useState(
+    value > 0 && value % 1440 === 0 ? 1440 : value > 0 && value % 60 === 0 ? 60 : 1,
+  )
+  const unitTitle = t('Unit', 'Unité') + ' · ' + label
+  return (
+    <div className="row fields">
+      <Field title={label}>
+        <input
+          type="number"
+          step={1}
+          min={0}
+          max={Math.floor(5256000 / unit)}
+          value={value / unit}
+          onChange={(e) => change(Number(e.target.value) * unit)}
+        />
+      </Field>
+      <Field title={t('Unit', 'Unité')}>
+        <Picker
+          label={unitTitle}
+          value={String(unit)}
+          options={[
+            { value: '1', label: 'Minutes' },
+            { value: '60', label: t('Hours', 'Heures') },
+            { value: '1440', label: t('Days', 'Jours') },
+          ]}
+          onChange={(u) => {
+            change((value / unit) * Number(u))
+            setUnit(Number(u))
+          }}
+        />
+      </Field>
+    </div>
+  )
 }
 function Rule({
   s,
@@ -136,6 +183,24 @@ function Rule({
               </Field>
             )}
             {price && (
+              <Field title={t('Monitor', 'Suivi')}>
+                <Picker
+                  label={t('Monitor', 'Suivi')}
+                  value={s.tracking ? 'time' : 'level'}
+                  options={[
+                    { value: 'level', label: t('Threshold alert', 'Alerte au seuil') },
+                    { value: 'time', label: t('Over time', 'Dans le temps') },
+                  ]}
+                  onChange={(v) => {
+                    const next = { ...s }
+                    if (v === 'time') next.tracking = { durationMinutes: 0, everyMinutes: 60 }
+                    else delete next.tracking
+                    update(next)
+                  }}
+                />
+              </Field>
+            )}
+            {price && !s.tracking && (
               <Field title={t('Direction', 'Sens')}>
                 <Picker
                   label={t('Direction', 'Sens')}
@@ -148,7 +213,7 @@ function Rule({
                 />
               </Field>
             )}
-            {(paid || price) && (
+            {(paid || (price && !s.tracking)) && (
               <Field
                 title={
                   s.offer?.pickup
@@ -178,6 +243,35 @@ function Rule({
               </Field>
             )}
           </div>
+          {s.tracking && (
+            <>
+              <Period
+                value={s.tracking.durationMinutes}
+                label={t('Duration', 'Durée')}
+                fr={fr}
+                change={(durationMinutes) =>
+                  update({ ...s, tracking: { ...s.tracking!, durationMinutes } })
+                }
+              />
+              <Period
+                value={s.tracking.everyMinutes}
+                label={t('Report every', 'Bilan toutes les')}
+                fr={fr}
+                change={(everyMinutes) => update({ ...s, tracking: { ...s.tracking!, everyMinutes } })}
+              />
+              <small>
+                {t(
+                  'Set duration to 0 for ongoing updates, or interval to 0 for a final report only. Reports use the next available sample after each interval.',
+                  'Durée à 0 pour un suivi continu ou intervalle à 0 pour un bilan final seul. Chaque bilan utilise le premier relevé disponible après l’échéance.',
+                )}
+              </small>
+              {!s.tracking.durationMinutes && !s.tracking.everyMinutes && (
+                <small role="alert">
+                  {t('Enter a duration or an interval.', 'Indiquez une durée ou un intervalle.')}
+                </small>
+              )}
+            </>
+          )}
           {!s.offer?.pickup && !s.offer?.credits && (
             <Field
               title={
@@ -536,6 +630,8 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
     [text, setText] = useState(''),
     [lines, setLines] = useState<string[][]>([]),
     [paid, setPaid] = useState<string[]>([])
+  const clock = useRef<number | null>(null)
+  const [samples, setSamples] = useState<Record<string, string>>({})
   const records = useRef(new Set<string>())
   const wallet = useRef<Wallet>({}),
     usedInvoices = useRef(new Set<string>()),
@@ -547,7 +643,15 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
     if (el) el.scrollTop = el.scrollHeight
   }, [lines])
   function test(event: Signal) {
-    const result = run(flow, event, memory.current, paid, undefined, wallet.current)
+    const result = run(
+      flow,
+      event,
+      memory.current,
+      paid,
+      undefined,
+      wallet.current,
+      clock.current ?? Date.now(),
+    )
     memory.current = result.memory
     const additions = result.effects.map((e) => {
       if (e.type === 'record' && e.step) {
@@ -611,6 +715,8 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
             setPaid([])
             setLines([])
             memory.current = {}
+            clock.current = null
+            setSamples({})
             records.current.clear()
             wallet.current = {}
             usedInvoices.current.clear()
@@ -664,6 +770,59 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
           ),
         )}
       </div>
+      {flow.steps
+        .filter((s) => s.tracking)
+        .map((s) => {
+          const state = memory.current.tracking?.[s.id]
+          const { everyMinutes, durationMinutes } = s.tracking!
+          const sample = samples[s.id] ?? '100'
+          const sampleAt = (elapsed: number) => {
+            const now = clock.current ?? Date.now()
+            clock.current = Math.max(now, (state?.start ?? now) + elapsed * 60000)
+            test({
+              type: 'price',
+              key: s.key,
+              step: s.id,
+              text: s.key + ' · ' + sample + (elapsed ? ' · +' + span(elapsed, fr) : ''),
+              value: Number(sample),
+            })
+          }
+          const disabled = !sample || !Number.isFinite(Number(sample)) || !memory.current.active
+          const next = ((state?.interval || 0) + 1) * everyMinutes
+          return (
+            <div className="row simForm fields" key={s.id}>
+              {state?.done ? (
+                <small>
+                  {t('Report complete. Send /start to restart.', 'Suivi terminé. Relancez avec /start.')}
+                </small>
+              ) : (
+                <>
+                  <Field title={t('Simulated value', 'Valeur simulée') + ' · ' + s.key}>
+                    <input
+                      type="number"
+                      step="any"
+                      value={sample}
+                      onChange={(e) => setSamples({ ...samples, [s.id]: e.target.value })}
+                    />
+                  </Field>
+                  <Button disabled={disabled} onClick={() => sampleAt(0)}>
+                    {t('Sample', 'Relever')} {s.key}
+                  </Button>
+                  {state && everyMinutes > 0 && (!durationMinutes || next < durationMinutes) && (
+                    <Button disabled={disabled} onClick={() => sampleAt(next)}>
+                      +{span(everyMinutes, fr)}
+                    </Button>
+                  )}
+                  {state && durationMinutes > 0 && (
+                    <Button disabled={disabled} onClick={() => sampleAt(durationMinutes)}>
+                      {t('End', 'Fin')} · {span(durationMinutes, fr)}
+                    </Button>
+                  )}
+                </>
+              )}
+            </div>
+          )
+        })}
       <div className="simActions">
         {prompt &&
           [...parseQuestion(prompt).options, '/cancel'].map((v, i) => (
@@ -677,7 +836,7 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
           </button>
         ))}
         {flow.steps
-          .filter((s) => ['crypto', 'price', 'stock'].includes(s.kind))
+          .filter((s) => !s.tracking && ['crypto', 'price', 'stock'].includes(s.kind))
           .map((s) => (
             <button
               key={s.id}

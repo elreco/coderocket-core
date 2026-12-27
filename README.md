@@ -47,6 +47,12 @@ Open [the local playground](http://127.0.0.1:3218/demo) to explore without writi
 
 Local execution persists events and notifications in SQLite. The interactive simulator has its own disposable memory. Neither one sends a real message. Network effects are shown as previews in local mode.
 
+### Track changes over time
+
+For crypto, prices or inventory, switch **Monitor** to **Over time**. Pick a duration and reporting interval, or describe them to your AI provider. For example, try “Track ETH for 36 hours and update me every 3 hours.” Set the duration to zero for ongoing updates, or set the interval to zero for a final report only. Test with **Start bot**, **Sample** and the time controls. The simulator never contacts a price provider.
+
+In production, each subscriber starts with the first fresh observation after `/start`. The engine reports the change and the observed range, using the next available sample when a report is due. It cannot reconstruct earlier prices or guarantee delivery at a precise second. Use `/stop` to unsubscribe. Send `/start` after completion to start again.
+
 ## Telegram bot templates
 
 Choose **Use cases** in the local library. Each copy gets its own block IDs and access rules. The links below open bilingual guides with a browser demo.
