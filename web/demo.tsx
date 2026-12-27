@@ -19,6 +19,7 @@ import { unsupportedMessage, scenario, template, localBuild, type Flow } from '.
 import { Builder, Simulator } from '../ui/editor'
 import { Button, IconButton } from '../ui/kit'
 import { Picker } from '../ui/controls'
+import { ShareTemplate, reconstruct } from '../ui/share'
 import { recipes } from '../ui/recipes'
 import { containsCredential } from '../lib/credentials'
 import { tFor } from '../ui/common'
@@ -37,10 +38,16 @@ const fr = document.documentElement.lang === 'fr',
 const library = recipes(fr)
 const first =
   library.find((r) => r.slug === new URLSearchParams(location.search).get('template')) ?? library[0]
+const shared =
+  __HOSTED__ && library.some((r) => r.slug === new URLSearchParams(location.search).get('template'))
+    ? reconstruct(first, location.hash, fr)
+    : null
 const blank = t('New bot', 'Nouveau bot')
 type Draft = { slug: string; flow: Flow }
 function Playground() {
-  const [timeline, setTimeline] = useState<Draft[]>(() => [{ slug: first.slug, flow: first.build() }])
+  const [timeline, setTimeline] = useState<Draft[]>(() => [
+    { slug: first.slug, flow: shared ?? first.build() },
+  ])
   const [index, setIndex] = useState(0)
   const { slug, flow } = timeline[index]
   const current = library.find((r) => r.slug === slug)
@@ -127,7 +134,11 @@ function Playground() {
       } catch {}
       sessionStorage.setItem(
         'cr.transfer',
-        JSON.stringify(share ? { simulated: simulated.current, exported: exported.current } : {}),
+        JSON.stringify(
+          share
+            ? { simulated: simulated.current, exported: exported.current, recipe: current?.slug }
+            : {},
+        ),
       )
       try {
         sessionStorage.setItem('draft', draft)
@@ -175,7 +186,11 @@ function Playground() {
             </a>
             <a
               className="lang"
-              href={(fr ? '/demo' : '/fr/demo') + (current ? '?template=' + slug : '')}
+              href={
+                (fr ? '/demo' : '/fr/demo') +
+                (current ? '?template=' + slug : '') +
+                (shared && slug === first.slug ? location.hash : '')
+              }
               target="_blank"
               rel="noopener"
               hrefLang={fr ? 'en' : 'fr'}
@@ -254,6 +269,7 @@ function Playground() {
             </p>
           </div>
           <div className="row labButtons">
+            {__HOSTED__ && <ShareTemplate fr={fr} initial={slug} />}
             <IconButton
               label={t('Undo', 'Annuler')}
               disabled={!index}
@@ -290,6 +306,19 @@ function Playground() {
             )}
           </div>
         </div>
+        {__HOSTED__ && shared && (
+          <section className="row wrap spread crCopy">
+            <span>
+              {t(
+                'Your editable copy · Changes stay in this tab',
+                'Votre copie modifiable · Les changements restent ici',
+              )}
+            </span>
+            <Button tone="ink" onClick={() => attempt(prepareTransfer)}>
+              {t('Build your own bot with CodeRocket', 'Créer mon bot avec CodeRocket')}
+            </Button>
+          </section>
+        )}
         {creating && (
           <form
             className="createBot row"

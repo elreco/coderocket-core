@@ -430,3 +430,77 @@ button.crSelect.compact {
     padding: 9px 4px;
   }
 }
+
+.crShare {
+  width: min(440px, 93vw);
+  max-height: 88dvh;
+  overflow: auto;
+  inset: 0;
+  margin: auto;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--panel);
+  padding: 22px;
+  box-shadow: 0 12px 48px #0e273631;
+  font-size: 1rem;
+  text-align: left;
+  white-space: normal;
+}
+.crShare::backdrop {
+  background: #06192c82;
+}
+.crShare .stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.crShare h2 {
+  font-size: 1.45rem;
+  margin: 0;
+}
+.crShare p {
+  font-size: 0.94rem;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.crShare a,
+.crShare summary {
+  font-weight: 650;
+  color: var(--link);
+  cursor: pointer;
+}
+.crShare details .btn {
+  width: 100%;
+  margin-top: 5px;
+}
+.crShare .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+.crShare input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+}
+.crShare [role='group'] b {
+  font-size: 0.9rem;
+}
+.crShare .btn {
+  white-space: normal;
+  min-height: 38px;
+  height: auto;
+}
+.crCopy {
+  padding: 12px;
+  background: var(--sky);
+  border-radius: var(--radius);
+  margin-bottom: 14px;
+}
+.crCopy .btn {
+  height: auto;
+  min-height: 40px;
+  white-space: normal;
+}

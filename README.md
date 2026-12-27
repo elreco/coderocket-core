@@ -8,6 +8,8 @@
 
 Build a price alert, a support assistant or a paid membership with one visual editor. The demo needs no login, Telegram token or AI key. It runs with sample events inside your tab. Export a standalone TypeScript project or explicitly continue in Cloud. AI replies and payments in the demo are simulations.
 
+**Share a reproducible example.** In the hosted demo, choose Share a template, select public options and preview your link. Anyone with the link gets a fresh editable copy. Private edits, connections and chat history are excluded. Export your ZIP privately to keep the full project.
+
 **Choose where to run it.** [Self-host Core](#quick-start) with Docker and your keys, or [use CodeRocket Cloud](https://coderocket.app/#pricing) for managed hosting and built-in AI. Commercial delivery requires checking the [runner and Studio licensing status](docs/licensing.md).
 
 **Public preview · v0.2.0-beta.1** · The engine is MIT. The Studio and exported runner have no project-wide license yet. [Review the scope before client delivery](docs/licensing.md).

@@ -6,6 +6,8 @@
 
 **Créez des bots Telegram visuellement ou avec l’IA. Testez en local. Exportez le code source. Déployez où vous voulez.**
 
+**Partager un exemple.** Dans la démo hébergée, choisissez « Partager un modèle », réglez les options publiques et vérifiez le lien. Chaque visiteur reçoit une copie modifiable. Les modifications privées, connexions et conversations sont exclues. Gardez le ZIP complet pour vos propres fichiers.
+
 Gardez un bot entièrement gratuit ou activez des abonnements, des achats à l’unité et des crédits dans le [centre de monétisation](docs/monetization.md#français). Core ne prélève aucune commission sur vos ventes.
 
 [**Essayer sans inscription**](https://coderocket.app/fr/demo) · [Installer avec Docker](#démarrage-avec-docker) · [Feuille de route](ROADMAP.md) · [Versions](CHANGELOG.md)
