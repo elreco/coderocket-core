@@ -102,6 +102,7 @@ try {
       assert.equal(bot.steps[0].amount, 70000)
       assert.equal(bot.locale, lang)
       assert.ok(data['engine/LICENSE'] && data['lib/runner.ts'] && !data['.env'])
+      assert.match(strFromU8(data['THIRD_PARTY_NOTICES.md']), /QuickJS/i)
       assert.match(strFromU8(data['.env.example']), /^TELEGRAM_TOKEN=$/m)
       if (!fr && !exported) exported = data
       await capture(7)

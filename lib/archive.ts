@@ -23,6 +23,7 @@ const files = [
   'lib/runtime.ts',
   'lib/runner.ts',
   'export/README.md',
+  'export/THIRD_PARTY_NOTICES.md',
   'export/Dockerfile',
   'export/.dockerignore',
   'export/.gitignore',

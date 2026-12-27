@@ -6,7 +6,9 @@
 
 [**Try the interactive demo**](https://coderocket.app/demo) · [Install with Docker](#quick-start) · [Browse 14 templates](#telegram-bot-templates) · [Français](README.fr.md)
 
-Drag blocks into place, simulate a Telegram conversation and download a standalone TypeScript project. The demo needs no login, Telegram token or AI key. It uses local rules and sample events. Export before closing your tab.
+Build a price alert, a support assistant or a paid membership with one visual editor. The demo needs no login, Telegram token or AI key. It runs with sample events inside your tab. Export a standalone TypeScript project or explicitly continue in Cloud. AI replies and payments in the demo are simulations.
+
+**Choose where to run it.** [Self-host Core](#quick-start) with Docker and your keys, or [use CodeRocket Cloud](https://coderocket.app/#pricing) for managed hosting and built-in AI. Commercial delivery requires checking the [runner and Studio licensing status](docs/licensing.md).
 
 **Public preview · v0.2.0-beta.1** · The engine is MIT. The Studio and exported runner have no project-wide license yet. [Review the scope before client delivery](docs/licensing.md).
 

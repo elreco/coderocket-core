@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowUpRight,
+  Rocket,
   Download,
   Moon,
   Sun,
@@ -47,6 +48,11 @@ function Playground() {
     [idea, setIdea] = useState(''),
     [error, setError] = useState(''),
     [done, saved] = useState(false)
+  const transfer = useRef<HTMLDialogElement>(null)
+  const simulated = useRef(false)
+  const exported = useRef(false)
+  const [storageError, setStorageError] = useState(false)
+  const [replaceDraft, setReplaceDraft] = useState(false)
   const [dark, theme] = useState(false)
   const lastEdit = useRef({ at: 0, field: null as Element | null })
   function reset() {
@@ -92,6 +98,48 @@ function Playground() {
         ),
       )
   }
+  function prepareTransfer() {
+    const bot = scenario.parse(flow)
+    if (containsCredential(bot)) throw Error('credential')
+    setStorageError(false)
+    try {
+      setReplaceDraft(!!sessionStorage.getItem('draft'))
+    } catch {
+      setStorageError(true)
+    }
+    transfer.current?.showModal()
+  }
+  function continueToCloud() {
+    // Same tab, explicit action only. Keep the bot out of referrers, URLs and telemetry.
+    try {
+      const draft = JSON.stringify(scenario.parse(flow))
+      if (containsCredential(flow) || new TextEncoder().encode(draft).length > 140000)
+        throw Error('transfer')
+      // Optional milestones travel only on a confirmed handoff with prior Cloud consent.
+      let share = false
+      try {
+        const c = JSON.parse(localStorage.getItem('cr.audience.v1') || 'null')
+        share =
+          !!c?.id &&
+          c.expires > Date.now() &&
+          navigator.doNotTrack !== '1' &&
+          !(navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl
+      } catch {}
+      sessionStorage.setItem(
+        'cr.transfer',
+        JSON.stringify(share ? { simulated: simulated.current, exported: exported.current } : {}),
+      )
+      try {
+        sessionStorage.setItem('draft', draft)
+      } catch {
+        sessionStorage.removeItem('cr.transfer')
+        throw Error('transfer')
+      }
+      location.assign(base + '/studio?from=demo')
+    } catch {
+      setStorageError(true)
+    }
+  }
   function download() {
     const bot = scenario.parse(flow)
     if (containsCredential(bot)) throw new Error('credential')
@@ -105,6 +153,7 @@ function Playground() {
     link.download = 'coderocket-bot.zip'
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 20000)
+    exported.current = true
     saved(true)
   }
   return (
@@ -145,6 +194,53 @@ function Playground() {
           </div>
         </div>
       </header>
+      {__HOSTED__ && (
+        <dialog ref={transfer} className="transferDialog" aria-labelledby="cloudTitle">
+          <div className="stack">
+            <h2 id="cloudTitle">
+              <Rocket size={22} /> {t('Deploy to Cloud', 'Déployer sur le Cloud')}
+            </h2>
+            <strong>{flow.name}</strong>
+            <p>
+              {t(
+                'Keep your edits and use hosted AI, continuous hosting and Telegram publishing. Start on Free. You decide when to go live.',
+                'Conservez vos modifications et profitez de l’IA intégrée, de l’hébergement continu et de la publication Telegram. Démarrez gratuitement et choisissez quand publier.',
+              )}
+            </p>
+            <p>
+              {t(
+                'Only the current bot configuration moves to Studio. The test chat stays here. Sign in to save the project to your account.',
+                'Seule la configuration actuelle passe au Studio. Les conversations de test restent ici. Connectez-vous pour enregistrer le projet dans votre compte.',
+              )}
+            </p>
+            {replaceDraft && (
+              <p role="alert">
+                {t(
+                  'This replaces the unsaved Studio draft in this tab. Saved projects are unaffected.',
+                  'Le brouillon non enregistré du Studio dans cet onglet sera remplacé. Vos projets enregistrés sont conservés.',
+                )}
+              </p>
+            )}
+            {storageError && (
+              <p className="labError" role="alert">
+                {t(
+                  'This browser could not transfer the draft. Export your code to keep your work.',
+                  'Le transfert a échoué. Exportez votre code pour conserver vos modifications.',
+                )}
+              </p>
+            )}
+            <div className="row wrap">
+              <Button onClick={() => transfer.current?.close()}>{t('Cancel', 'Annuler')}</Button>
+              <Button tone="primary" onClick={storageError ? () => attempt(download) : continueToCloud}>
+                {storageError
+                  ? t('Export code', 'Exporter')
+                  : t('Continue to Studio', 'Continuer dans le Studio')}{' '}
+                <ArrowRight />
+              </Button>
+            </div>
+          </div>
+        </dialog>
+      )}
       <main className="shell lab">
         <div className="row spread wrap labHeading">
           <div>
@@ -182,10 +278,16 @@ function Playground() {
               <Plus />
               {blank}
             </Button>
-            <Button tone="primary" onClick={() => attempt(download)}>
+            <Button tone={__HOSTED__ ? 'quiet' : 'primary'} onClick={() => attempt(download)}>
               <Download />
               {t('Export code', 'Exporter')}
             </Button>
+            {__HOSTED__ && (
+              <Button className="labDeploy" tone="primary" onClick={() => attempt(prepareTransfer)}>
+                <Rocket />
+                {t('Deploy to Cloud', 'Déployer sur le Cloud')}
+              </Button>
+            )}
           </div>
         </div>
         {creating && (
@@ -267,7 +369,14 @@ function Playground() {
             attempt={attempt}
           />
           <section className="previewPanel stack">
-            <Simulator key={JSON.stringify(flow)} flow={flow} fr={fr} />
+            <Simulator
+              key={JSON.stringify(flow)}
+              flow={flow}
+              fr={fr}
+              onSimulate={() => {
+                simulated.current = true
+              }}
+            />
             <p>
               {t(
                 'Local rules only. AI replies, payments and external services are simulated. No live messages.',

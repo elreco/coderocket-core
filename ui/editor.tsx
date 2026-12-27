@@ -625,7 +625,15 @@ export function Builder({ flow, change, fr, providers, attempt, previewOnly, sal
     </div>
   )
 }
-export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
+export function Simulator({
+  flow,
+  fr,
+  onSimulate,
+}: {
+  flow: Flow
+  fr: boolean
+  onSimulate?: () => void
+}) {
   const t = tFor(fr),
     [text, setText] = useState(''),
     [lines, setLines] = useState<string[][]>([]),
@@ -643,6 +651,7 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
     if (el) el.scrollTop = el.scrollHeight
   }, [lines])
   function test(event: Signal) {
+    onSimulate?.()
     const result = run(
       flow,
       event,

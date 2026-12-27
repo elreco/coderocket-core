@@ -14,3 +14,7 @@ This is a status report for the preview. It does not grant permissions or change
 **For client work**, review the runner and plugin rights before delivery. A public repository and a working download do not establish redistribution permission. See [GitHub's licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository).
 
 The proposal under review is to use consistent permissive terms for CodeRocket-owned Core source, including the Studio and the runner delivered in exports, with an explicit inventory of third-party exceptions. No approval or effective date is implied. See [the roadmap](../ROADMAP.md).
+
+## Client delivery checklist
+
+A customer may buy your services independently of a software license. Before distributing software, separate your own content, engine, runner, plugins and data. For the current preview only the engine has an express project license. Do not promise unrestricted commercial rights to the full ZIP or Studio. Keep the engine notice, [dependency notices](../THIRD_PARTY_NOTICES.md) and [runner notices](../export/THIRD_PARTY_NOTICES.md). Review third-party terms before redistributing marks, images, fonts or plugins. The hosted service remains separate.

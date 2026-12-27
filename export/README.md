@@ -24,7 +24,7 @@ State is stored in data/core.sqlite. Back up the entire stopped data directory. 
 
 ## Before delivering a project
 
-The engine has an MIT notice in engine/LICENSE. This preview has no project-wide license for the runner or the ZIP. Review redistribution rights, including those for plugins, sample material and your client content. Environment values are intentionally blank. Never embed credentials in commands, messages or bot.json.
+Keep THIRD_PARTY_NOTICES.md and any added plugin licenses with copies. Commercial delivery of a complete bot requires the rights to each component, including the runner and the content. The engine has an MIT notice in engine/LICENSE. This preview has no project-wide license for the runner or the ZIP. Review redistribution rights, including those for plugins, sample material and your client content. Environment values are intentionally blank. Never embed credentials in commands, messages or bot.json.
 
 ## Optional payments
 

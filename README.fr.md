@@ -10,7 +10,7 @@ Gardez un bot entièrement gratuit ou activez des abonnements, des achats à l�
 
 [**Essayer sans inscription**](https://coderocket.app/fr/demo) · [Installer avec Docker](#démarrage-avec-docker) · [Feuille de route](ROADMAP.md) · [Versions](CHANGELOG.md)
 
-La démo fonctionne dans l’onglet sans jeton ni clé. Elle simule les services externes à partir de règles locales. Exportez votre ZIP avant de partir, puis importez son fichier `bot.json` dans le studio pour poursuivre.
+La démo fonctionne dans l’onglet sans inscription, jeton ni clé. Les paiements et réponses IA y sont simulés. La démo hébergée propose aussi un transfert explicite vers [CodeRocket Cloud](https://coderocket.app/fr#pricing) pour bénéficier de l’IA intégrée et de l’hébergement géré. Elle simule les services externes à partir de règles locales. Exportez votre ZIP avant de partir, puis importez son fichier `bot.json` dans le studio pour poursuivre.
 
 **Préversion publique v0.2.0-beta.1** · Seul le moteur dispose de la licence MIT. Vérifiez la [couverture du Studio et du runner](docs/licensing.md) avant de livrer le code à un client.
 

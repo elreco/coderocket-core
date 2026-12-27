@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased · Build & Monetize
+## Unreleased · 0.3.0-beta.1 candidate
+
+- The hosted demo can hand off the current configuration to Cloud after confirmation. The self-hosted Studio works offline and does not send analytics to CodeRocket.
+- Configurable tracking periods for price, crypto and inventory bots. Test with sample time, then check the provider polling cadence.
+- Shared controls and persistent Studio tabs. A failed initial load can be retried without losing the selected project.
+- Standalone exports now carry third-party notices for locked runtime dependencies. [License status](docs/licensing.md).
+
+### Build & Monetize
 
 - Optional Monetization Center with trials, digital unlocks, renewable Stars passes, metered features, promotions and referrals. [Read the seller guide](docs/monetization.md).
 - Added four workflows and a business collection of eight. Free projects keep the same engine, export and hosting options.

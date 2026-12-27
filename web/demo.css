@@ -172,3 +172,42 @@ summary {
     grid-template-columns: 1fr;
   }
 }
+
+.transferDialog {
+  background: var(--paper);
+  color: var(--ink);
+  max-width: min(480px, 92vw);
+  max-height: 88dvh;
+  border-radius: var(--panel);
+  border: 1px solid var(--line);
+  padding: clamp(18px, 4vw, 30px);
+  box-shadow: 0 12px 48px #0e273631;
+}
+.transferDialog::backdrop {
+  background: #06192c82;
+  backdrop-filter: blur(4px);
+}
+.transferDialog strong {
+  overflow-wrap: anywhere;
+  color: var(--link);
+}
+.transferDialog .row {
+  justify-content: flex-end;
+}
+.labButtons {
+  flex-wrap: wrap;
+}
+@media (max-width: 850px) {
+  .labHeading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+@media (max-width: 570px) {
+  .labButtons .labDeploy {
+    flex-basis: 100%;
+  }
+  .transferDialog .btn {
+    width: 100%;
+  }
+}

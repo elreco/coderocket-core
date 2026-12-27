@@ -43,7 +43,7 @@ for (const fr of [false, true]) {
   const host = 'https://coderocket.app'
   const seo = hosted
     ? `<link rel="canonical" href="${host}${fr ? '/fr' : ''}/demo"><link rel="alternate" hreflang="en" href="${host}/demo"><link rel="alternate" hreflang="fr" href="${host}/fr/demo"><link rel="alternate" hreflang="x-default" href="${host}/demo">
-  <meta property="og:image" content="${host}/core-assets/cover.png"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}">`
+  <meta property="og:url" content="${host}${fr ? '/fr' : ''}/demo"><meta property="og:type" content="website"><meta property="og:locale" content="${fr ? 'fr_FR' : 'en_US'}"><meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="${host}/core-assets/cover.png"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}">`
     : '<meta name="robots" content="noindex">'
   await writeFile(
     join(outdir, lang + '.html'),
