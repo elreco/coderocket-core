@@ -28,7 +28,11 @@ const suggestionSchema = closed({
   amount: integer,
   trialDays: integer,
   free: integer,
-  credits: integer,
+  credits: {
+    ...integer,
+    description:
+      'Units per prepaid pack. For model credits choose 1 to 100000, normally 20. Use 0 only for other models.',
+  },
   experiment: { type: 'string', enum: ['sample', 'onboarding', 'retention', 'pricing', 'referrals'] },
 })
 const commerceFields = closed({
@@ -189,7 +193,7 @@ export function createAI({ openAIEnabled, openAIModel, reserveOpenAI }: Policy) 
   async function advise(p: string, flow: Flow, provider: string, metrics: unknown) {
     const stats = businessStats.optional().parse(metrics)
     const raw = await ai(
-      'Propose one optional experiment for this Telegram bot. Use only the aggregate statistics provided. Never promise revenue. Model free means keep it free. Suggest free for non-commercial bots or when no eligible feature exists. Otherwise choose a single unlocked feature index. Never lock a payment, moderation or channel block. Recurring subscriptions renew every 30 days in XTR. Credits are a prepaid one-time pack. Use Stars amount 1 to 10000. Trial days 0 to 365 for subscriptions only. Free uses per UTC day 0 to 10000. Use zero for unused fields. No external checkout. Never output personal data.',
+      'Propose one optional experiment for this Telegram bot. Use only the aggregate statistics provided. Never promise revenue. Model free means keep it free. Suggest free for non-commercial bots or when no eligible feature exists. Otherwise choose a single unlocked feature index. Never lock a payment, moderation or channel block. Recurring subscriptions renew every 30 days in XTR. Credits are a prepaid one-time pack. For model credits, supply the paid pack size in credits (usually 20) and the separate daily allowance in free. For every paid model set a positive amount. Return the exact zero-based index of an eligible feature. Use Stars amount 1 to 10000. Trial days 0 to 365 for subscriptions only. Free uses per UTC day 0 to 10000. Use zero for unused fields. No external checkout. Never output personal data.',
       JSON.stringify({ goal: p, locale: flow.locale, features: businessInputs(flow), stats }),
       provider,
       'strategy',
@@ -197,10 +201,12 @@ export function createAI({ openAIEnabled, openAIModel, reserveOpenAI }: Policy) 
     const result = proposal.safeParse(JSON.parse(raw))
     ensure(result.success && flow.steps[result.data.index], 'generation')
     const v = result.data
+    // A provider can return zero for an unspecified pack size. Match the visual editor
+    // default in the proposal only. The seller still reviews it before applying it.
+    if (v.model === 'credits' && v.credits === 0) v.credits = 20
     ensure(
       v.model === 'free' ||
         (v.amount > 0 &&
-          (v.model !== 'credits' || v.credits > 0) &&
           !flow.steps[v.index].requires &&
           !['member', 'channel', 'shop', 'moderate'].includes(flow.steps[v.index].kind)),
       'generation',

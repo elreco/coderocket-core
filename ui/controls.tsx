@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import * as Select from '@radix-ui/react-select'
 import {
   ArrowDownRight,
@@ -80,8 +81,22 @@ export function Picker({
   disabled = false,
 }: PickerProps) {
   const current = options.find((o) => o.value === value)
+  // Updating the flow can replace live regions (notably the simulator). Let
+  // Radix restore the accessibility tree before committing that change.
+  const open = useRef(false),
+    selection = useRef<string | undefined>(undefined)
   return (
-    <Select.Root value={value} onValueChange={onChange} disabled={disabled}>
+    <Select.Root
+      value={value}
+      onOpenChange={(v) => {
+        open.current = v
+      }}
+      onValueChange={(next) => {
+        if (open.current) selection.current = next
+        else onChange(next) // Closed-trigger typeahead.
+      }}
+      disabled={disabled}
+    >
       <Select.Trigger
         type="button"
         className={'crSelect' + (compact ? ' compact' : '') + (model ? ' providerSelect' : '')}
@@ -97,6 +112,11 @@ export function Picker({
       <Select.Portal>
         <Select.Content
           className={'crList' + (model ? ' providerList' : '')}
+          onCloseAutoFocus={() => {
+            const next = selection.current
+            selection.current = undefined
+            if (next !== undefined) onChange(next)
+          }}
           position="popper"
           sideOffset={7}
           align="start"

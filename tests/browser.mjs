@@ -67,6 +67,8 @@ try {
       await page.keyboard.press('End')
       await expect(page.getByRole('option', { name: /Below|En dessous/ })).toBeFocused()
       await page.keyboard.press('Enter')
+      await expect(page.getByRole('listbox')).toHaveCount(0)
+      await expect(page.locator('.builder')).not.toHaveAttribute('aria-hidden', 'true')
       await expect(direction).toHaveAttribute('data-value', 'lt')
       await expect(direction).toBeFocused()
       await direction.press('Enter')

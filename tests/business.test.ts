@@ -284,6 +284,12 @@ test('AI plans use numeric metrics, retain existing gates and never send buyer d
   assert.ok(!last.includes('private welcome'))
   assert.ok(!last.includes(f.steps[0].id))
   assert.match(last, /visitors/)
+  result = { ...answer, credits: 0 }
+  assert.deepEqual(await ai.advise('Suggest a pack', f, 'Claude', undefined), answer)
+  result = { ...answer, amount: 0 }
+  await assert.rejects(ai.advise('Suggest a pack', f, 'Claude', undefined), /generation/)
+  result = { ...answer, index: 9 }
+  await assert.rejects(ai.advise('Suggest a pack', f, 'Claude', undefined), /generation/)
   await assert.rejects(ai.advise('x', f, 'Claude', { chat: '2323' }))
   const generated = bot('ai-saas')
   const [offer, feature] = generated.steps
