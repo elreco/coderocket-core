@@ -1,0 +1,22 @@
+name: coderocket-core
+services:
+  core:
+    build: .
+    ports:
+      - "127.0.0.1:${CORE_PORT:-3218}:3218"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - data:/core/data
+    restart: unless-stopped
+    init: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3218/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 15s
+      timeout: 4s
+      retries: 4
+volumes:
+  data:

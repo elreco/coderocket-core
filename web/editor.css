@@ -1,0 +1,166 @@
+.art {
+  width: 52px;
+  height: 52px;
+  background: #ffe4ba;
+  display: inline-grid;
+  place-items: center;
+  border: 1.5px solid #242220;
+  color: #211e1a;
+  border-radius: 15px;
+  box-shadow: 0 2px #1e1b17;
+  flex-shrink: 0;
+}
+.art.crypto {
+  background: #ffbc53;
+}
+.art.member,
+.art.lead,
+.art.booking {
+  background: #cbb3ff;
+}
+.art.assistant,
+.art.stock,
+.art.summary {
+  background: #9cdafa;
+}
+.art.support,
+.art.moderate,
+.art.contest {
+  background: #9fe2c9;
+}
+.stack .fields .field {
+  flex: 1;
+  min-width: 115px;
+}
+.field > * {
+  min-width: 0;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.rule {
+  position: relative;
+  padding: 16px;
+}
+.grip {
+  cursor: grab;
+  touch-action: none;
+}
+.ruleTitle .art,
+.picker .art {
+  width: 35px;
+  height: 35px;
+  border-radius: 10px;
+}
+.ruleTitle .art svg,
+.picker .art svg {
+  width: 20px;
+  height: 20px;
+}
+.ruleTitle {
+  text-align: left;
+}
+.ruleBody {
+  padding: 18px 4px 4px;
+}
+.dragging {
+  z-index: 5;
+  box-shadow: 0 10px 24px #182e5326;
+}
+.builder > .rule:before {
+  content: '';
+  position: absolute;
+  top: -18px;
+  height: 17px;
+  width: 2px;
+  left: 50%;
+  background: var(--line);
+}
+.picker {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+  font-size: 14px;
+  max-height: 320px;
+  overflow: auto;
+}
+.picker button {
+  text-align: left;
+}
+.sim {
+  overflow: hidden;
+  padding: 0;
+  position: sticky;
+  top: 24px;
+}
+.simTop,
+.simForm {
+  padding: 16px;
+}
+.simTop small {
+  display: block;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.transcript {
+  height: clamp(295px, 42vh, 580px);
+  overflow: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background-color: var(--sky);
+  background-image: radial-gradient(#4582ac26 0.9px, transparent 0.9px);
+  background-size: 16px 16px;
+}
+.welcome {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+  max-width: 275px;
+}
+.bubble {
+  max-width: 87%;
+  align-self: flex-start;
+  background: var(--white);
+  border-radius: 14px 14px 14px 3px;
+  padding: 10px 14px;
+  white-space: pre-wrap;
+  box-shadow: 0 1px 3px #15243317;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.mine {
+  align-self: flex-end;
+  background: var(--tint);
+  border-radius: 14px 14px 3px 14px;
+}
+.mine svg {
+  margin-left: 10px;
+}
+.simActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 12px 16px 0;
+}
+.simActions button {
+  background: var(--soft);
+  color: var(--link);
+  border-radius: 20px;
+  padding: 8px 13px;
+  font-weight: 650;
+  font-size: 13px;
+}
+.simForm .icon {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 50%;
+  height: 42px;
+  width: 42px;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "uppercase",
+  "command": "/upper",
+  "description": "Uppercase · /upper hello",
+  "expression": "text.toUpperCase()"
+}

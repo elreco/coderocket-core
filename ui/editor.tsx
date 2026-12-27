@@ -1,0 +1,563 @@
+import { useState, useRef, useEffect } from 'react'
+import { DndContext, closestCenter, useSensor, useSensors, PointerSensor } from '@dnd-kit/core'
+import { useSortable, SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import {
+  GripVertical,
+  Trash2,
+  ArrowRight,
+  Plus,
+  ChevronDown,
+  RotateCcw,
+  Send,
+  CheckCheck,
+} from 'lucide-react'
+import {
+  block,
+  canRestrict,
+  label,
+  kinds,
+  connectors,
+  run,
+  localBuild,
+  type Step,
+  type Flow,
+  type Signal,
+  type Memory,
+  scenario,
+} from '../engine'
+import { Art, tFor, api } from './common'
+import { Button, Field, IconButton, Tabs, Telegram } from './kit'
+type EditProps = {
+  flow: Flow
+  change: (f: Flow) => void
+  fr: boolean
+  providers: string[]
+  attempt: (fn: () => Promise<any>) => void
+}
+function Rule({
+  s,
+  memberships,
+  inUse,
+  fr,
+  update,
+  remove,
+  expanded,
+  toggle,
+  move,
+}: {
+  s: Step
+  memberships: Step[]
+  inUse: boolean
+  fr: boolean
+  update: (s: Step) => void
+  remove?: () => void
+  expanded: boolean
+  toggle: () => void
+  move: (by: number) => void
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: s.id,
+  })
+  const t = tFor(fr),
+    price = ['price', 'stock', 'crypto'].includes(s.kind),
+    paid = ['member', 'channel', 'shop'].includes(s.kind)
+  const keyLabel = price
+    ? t('Symbol or item key', 'Symbole ou référence')
+    : s.kind === 'schedule'
+      ? t('Time (UTC)', 'Heure (UTC)')
+      : s.kind === 'quiz'
+        ? t('Correct answer', 'Bonne réponse')
+        : s.kind === 'moderate'
+          ? t('Blocked phrase', 'Expression interdite')
+          : ['rss', 'summary', 'hook'].includes(s.kind)
+            ? t('Event key', 'Clé événement')
+            : t('Command', 'Commande')
+  return (
+    <div
+      className={'surface rule' + (isDragging ? ' dragging' : '')}
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+    >
+      <div className="row">
+        <button
+          className="grip icon"
+          {...attributes}
+          {...listeners}
+          aria-label={t('Move block', 'Déplacer le bloc')}
+          aria-keyshortcuts="ArrowUp ArrowDown"
+          title={t('Drag or use ↑ and ↓', 'Glisser ou utiliser ↑ et ↓')}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+              e.preventDefault()
+              move(e.key === 'ArrowUp' ? -1 : 1)
+            }
+          }}
+        >
+          <GripVertical />
+        </button>
+        <button className="row grow ruleTitle" onClick={toggle} aria-expanded={expanded}>
+          <Art k={s.kind} />
+          <b>{label(s.kind, fr ? 'fr' : 'en')}</b>
+          {s.requires && <span className="pill">{t('Members', 'Membres')}</span>}
+          <ChevronDown size={16} />
+        </button>
+        {remove && (
+          <IconButton label={t('Remove', 'Retirer')} onClick={remove}>
+            <Trash2 />
+          </IconButton>
+        )}
+      </div>
+      {expanded && (
+        <div className="stack ruleBody">
+          <div className="row fields">
+            {s.kind !== 'assistant' && (
+              <Field title={keyLabel}>
+                <input
+                  value={s.key}
+                  maxLength={120}
+                  type={s.kind === 'schedule' ? 'time' : 'text'}
+                  onChange={(e) => update({ ...s, key: e.target.value })}
+                />
+              </Field>
+            )}
+            {price && (
+              <Field title={t('Direction', 'Sens')}>
+                <select
+                  value={s.below ? 'lt' : 'gt'}
+                  onChange={(e) => update({ ...s, below: e.target.value === 'lt' })}
+                >
+                  <option value="gt">{t('Above', 'Au-dessus')}</option>
+                  <option value="lt">{t('Below', 'En dessous')}</option>
+                </select>
+              </Field>
+            )}
+            {(paid || price) && (
+              <Field title={paid ? 'Telegram Stars' : t('Threshold', 'Seuil')}>
+                <input
+                  type="number"
+                  step={paid ? 1 : 'any'}
+                  min={paid ? 1 : 0}
+                  value={s.amount}
+                  onChange={(e) => update({ ...s, amount: Number(e.target.value) })}
+                />
+              </Field>
+            )}
+            {s.kind === 'forward' && (
+              <Field title={t('Connection', 'Connexion')}>
+                <select
+                  value={s.connector}
+                  onChange={(e) => update({ ...s, connector: e.target.value as Step['connector'] })}
+                >
+                  {connectors.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </Field>
+            )}
+          </div>
+          <Field
+            title={
+              s.kind === 'script'
+                ? 'JavaScript · text'
+                : s.kind === 'assistant' || s.kind === 'summary'
+                  ? t('Instructions', 'Consignes')
+                  : s.kind === 'quiz'
+                    ? t('Question', 'Question')
+                    : t('Message', 'Message')
+            }
+          >
+            <textarea
+              maxLength={2000}
+              value={s.text}
+              rows={2}
+              onChange={(e) => update({ ...s, text: e.target.value })}
+            />
+          </Field>
+          {canRestrict(s.kind) && memberships.length > 0 && (
+            <Field title={t('Who can use this block?', 'Qui a accès à ce bloc ?')}>
+              <select
+                value={s.requires || ''}
+                onChange={(e) => {
+                  const edited = { ...s }
+                  if (e.target.value) edited.requires = e.target.value
+                  else delete edited.requires
+                  update(edited)
+                }}
+              >
+                <option value="">{t('Everyone', 'Tout le monde')}</option>
+                {memberships.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {t('Members only', 'Membres uniquement')} · {m.key} · {m.amount} Stars
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+          {inUse && (
+            <small>
+              {t(
+                'Other blocks require this membership. Change their access before removing it.',
+                'D’autres blocs exigent cet abonnement. Modifiez leur accès avant de le retirer.',
+              )}
+            </small>
+          )}
+          {price && (
+            <small>
+              {t('Variables', 'Variables')} · {'{key} · {value}'}
+            </small>
+          )}
+          {s.kind === 'channel' && (
+            <small>
+              {t(
+                'Connect a private channel in Settings. Telegram manages billing and membership.',
+                'Connectez un canal privé dans Réglages. Telegram gère le paiement et les membres.',
+              )}
+            </small>
+          )}
+          {paid && s.kind !== 'channel' && (
+            <small>
+              {t(
+                'Only sent after confirmed payment.',
+                'Envoyé après confirmation de paiement uniquement.',
+              )}
+            </small>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+export function Builder({ flow, change, fr, providers, attempt }: EditProps) {
+  const t = tFor(fr)
+  const [view, setView] = useState('flow'),
+    [open, setOpen] = useState(flow.steps[0]?.id),
+    [picker, setPicker] = useState(false),
+    [instruction, setInstruction] = useState(''),
+    [thread, setThread] = useState<string[]>([]),
+    [model, setModel] = useState(providers[0])
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+  function chat() {
+    if (!instruction.trim()) return
+    attempt(async () => {
+      const updated =
+        model === 'Local'
+          ? localBuild(instruction, flow.locale, flow)
+          : await api('generate', { flow, prompt: instruction, locale: flow.locale, provider: model })
+      if (JSON.stringify(flow) === JSON.stringify(updated)) {
+        setThread([
+          ...thread,
+          instruction,
+          t(
+            'No change detected. Try “above 80000” or “add quiz”.',
+            'Aucune modification. Essayez « au-dessus de 80000 » ou « ajoute quiz ».',
+          ),
+        ])
+        return
+      }
+      change(updated)
+      setOpen(updated.steps[0]?.id)
+      setThread([
+        ...thread,
+        instruction,
+        updated.name +
+          ' · ' +
+          updated.steps
+            .map(
+              (s: Step) =>
+                label(s.kind, flow.locale) +
+                ' ' +
+                s.key +
+                (['crypto', 'price', 'stock'].includes(s.kind)
+                  ? (s.below ? ' < ' : ' > ') + s.amount
+                  : ''),
+            )
+            .join(', '),
+      ])
+      setInstruction('')
+    })
+  }
+  return (
+    <div className="stack builder">
+      <Tabs
+        name={t('Editing mode', 'Mode d’édition')}
+        selected={view}
+        onSelect={setView}
+        items={[
+          ['flow', t('Visual editor', 'Éditeur visuel')],
+          ['chat', t('Chat', 'Conversation')],
+        ]}
+      />
+      {view === 'flow' ? (
+        <>
+          <div className="surface stack">
+            <Field title={t('Bot name', 'Nom du bot')}>
+              <input
+                value={flow.name}
+                maxLength={60}
+                onChange={(e) => change({ ...flow, name: e.target.value })}
+              />
+            </Field>
+            <Field title={t('Welcome · /start', 'Accueil · /start')}>
+              <textarea
+                maxLength={1200}
+                rows={2}
+                value={flow.welcome}
+                onChange={(e) => change({ ...flow, welcome: e.target.value })}
+              />
+            </Field>
+          </div>
+          <DndContext
+            id="blocks"
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={({ active, over }) => {
+              if (over && active.id !== over.id) {
+                const i = flow.steps.findIndex((s) => s.id === active.id),
+                  j = flow.steps.findIndex((s) => s.id === over.id)
+                change({ ...flow, steps: arrayMove(flow.steps, i, j) })
+              }
+            }}
+          >
+            <SortableContext items={flow.steps} strategy={verticalListSortingStrategy}>
+              {flow.steps.map((s, i) => (
+                <Rule
+                  key={s.id}
+                  s={s}
+                  memberships={flow.steps.filter((m) => m.kind === 'member')}
+                  inUse={flow.steps.some((m) => m.requires === s.id)}
+                  fr={fr}
+                  move={(by) => {
+                    const target = i + by
+                    if (target >= 0 && target < flow.steps.length)
+                      change({ ...flow, steps: arrayMove(flow.steps, i, target) })
+                  }}
+                  expanded={s.id === open}
+                  toggle={() => setOpen(open === s.id ? '' : s.id)}
+                  update={(item) =>
+                    change({ ...flow, steps: flow.steps.map((v, j) => (j === i ? item : v)) })
+                  }
+                  remove={
+                    flow.steps.length > 1 && !flow.steps.some((m) => m.requires === s.id)
+                      ? () => change({ ...flow, steps: flow.steps.filter((v) => v !== s) })
+                      : undefined
+                  }
+                />
+              ))}
+            </SortableContext>
+          </DndContext>
+          <Button
+            disabled={flow.steps.length >= 24}
+            aria-expanded={picker}
+            onClick={() => setPicker(!picker)}
+          >
+            <Plus />
+            {t('Add block', 'Ajouter un bloc')}
+          </Button>
+          {picker && (
+            <div className="picker surface">
+              {kinds.map((k) => (
+                <button
+                  key={k}
+                  className="row"
+                  onClick={() => {
+                    const s = block(k, flow.locale)
+                    change({ ...flow, steps: [...flow.steps, s] })
+                    setOpen(s.id)
+                    setPicker(false)
+                  }}
+                >
+                  <Art k={k} />
+                  {label(k, flow.locale)}
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="stack surface">
+          <h3>{t('Edit in chat', 'Modifier par conversation')}</h3>
+          <p>
+            {model === 'Local'
+              ? t(
+                  'Local rules understand thresholds, names, welcomes and blocks. Try “above 80000”, “rename News” or “add quiz”.',
+                  'Le mode local comprend les seuils, noms, accueils et blocs. Essayez « au-dessus de 80000 », « renomme Actus » ou « ajoute quiz ».',
+                )
+              : t(
+                  'Review proposed changes in the visual editor before saving.',
+                  'Vérifiez les modifications dans l’éditeur visuel avant de sauvegarder.',
+                )}
+          </p>
+          {thread.map((m, i) => (
+            <div key={i} className={'bubble ' + (i % 2 ? '' : 'mine')}>
+              {m}
+            </div>
+          ))}
+          <Field title={t('Describe a change', 'Décrire une modification')}>
+            <textarea
+              rows={3}
+              value={instruction}
+              onChange={(e) => setInstruction(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault()
+                  chat()
+                }
+              }}
+            />
+          </Field>
+          <div className="row spread">
+            <select
+              aria-label={t('Provider', 'Fournisseur')}
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+            >
+              {providers.map((p) => (
+                <option key={p}>{p}</option>
+              ))}
+            </select>
+            <Button tone="ink" onClick={chat}>
+              {t('Apply', 'Appliquer')}
+              <ArrowRight />
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
+  const t = tFor(fr),
+    [text, setText] = useState(''),
+    [lines, setLines] = useState<string[][]>([]),
+    [paid, setPaid] = useState<string[]>([])
+  const memory = useRef<Memory>({}),
+    history = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = history.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [lines])
+  function test(event: Signal) {
+    const result = run(flow, event, memory.current, paid)
+    memory.current = result.memory
+    const additions = result.effects.map((e) => [
+      e.type === 'say'
+        ? e.text
+        : e.type === 'invoice'
+          ? t('Simulate payment', 'Simuler le paiement') + ' · ' + e.text
+          : '[' +
+            e.type +
+            '] ' +
+            (e.type === 'record' ? e.step?.text || '' : t('Preview only', 'Simulation')),
+      e.type === 'invoice' ? e.step!.id : 'bot',
+    ])
+    setLines(
+      [...lines, [event.text || event.key + ' · ' + event.value, 'user'], ...additions].slice(-65),
+    )
+    setText('')
+  }
+  function send(v: string) {
+    if (v.trim()) test({ type: 'message', text: v })
+  }
+  const commands = Array.from(
+    new Set(['/start', ...flow.steps.map((s) => s.key).filter((v) => v.startsWith('/')), '/stop']),
+  )
+  return (
+    <aside id="simulator" className="sim surface">
+      <div className="row simTop">
+        <Telegram size={36} />
+        <div className="grow">
+          <b>{flow.name}</b>
+          <small>{t('Telegram simulator', 'Simulateur Telegram')}</small>
+        </div>
+        <IconButton
+          label={t('Reset', 'Réinitialiser')}
+          onClick={() => {
+            setPaid([])
+            setLines([])
+            memory.current = {}
+          }}
+        >
+          <RotateCcw />
+        </IconButton>
+      </div>
+      <div ref={history} className="transcript" role="log" aria-live="polite">
+        {!lines.length && (
+          <div className="welcome">
+            <Telegram size={58} />
+            <p>
+              {t(
+                'Run your draft here. No messages leave the simulator.',
+                'Testez le brouillon ici. Aucun message ne quitte le simulateur.',
+              )}
+            </p>
+            <Button tone="primary" onClick={() => send('/start')}>
+              {t('Start bot', 'Démarrer')}
+              <ArrowRight />
+            </Button>
+          </div>
+        )}
+        {lines.map(([s, side], i) =>
+          side === 'user' || side === 'bot' ? (
+            <div className={'bubble ' + (side === 'user' ? 'mine' : '')} key={i}>
+              {s}
+              {side === 'user' && <CheckCheck size={14} />}
+            </div>
+          ) : (
+            <Button
+              key={i}
+              disabled={paid.includes(side)}
+              onClick={() => {
+                setPaid([...paid, side])
+                setLines([...lines, [flow.steps.find((v) => v.id === side)?.text ?? '✓', 'bot']])
+              }}
+            >
+              {s}
+            </Button>
+          ),
+        )}
+      </div>
+      <div className="simActions">
+        {commands.map((k) => (
+          <button key={k} onClick={() => send(k)}>
+            {k}
+          </button>
+        ))}
+        {flow.steps
+          .filter((s) => ['crypto', 'price', 'stock'].includes(s.kind))
+          .map((s) => (
+            <button
+              key={s.id}
+              onClick={() =>
+                test({ type: 'price', key: s.key, text: '', value: s.amount + (s.below ? -1 : 1) })
+              }
+            >
+              {t('Trigger', 'Déclencher')} {s.key}
+            </button>
+          ))}
+        {paid.length > 0 && (
+          <button onClick={() => setPaid([])}>{t('Expire pass', 'Expirer l’accès')}</button>
+        )}
+      </div>
+      <form
+        className="row simForm"
+        onSubmit={(e) => {
+          e.preventDefault()
+          send(text)
+        }}
+      >
+        <input
+          placeholder={t('Message', 'Message')}
+          aria-label="Message Telegram"
+          className="grow"
+          maxLength={4096}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <IconButton type="submit" label={t('Send', 'Envoyer')}>
+          <Send />
+        </IconButton>
+      </form>
+    </aside>
+  )
+}

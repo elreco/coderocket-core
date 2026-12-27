@@ -1,0 +1,15 @@
+node_modules/
+.env*
+!.env.example
+dist/
+data/
+*.db*
+*.sqlite*
+*.zip
+*.log
+*.key
+*.pem
+bot.json
+playwright-report/
+test-results/
+*.tsbuildinfo

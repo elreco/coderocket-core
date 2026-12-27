@@ -1,0 +1,15 @@
+name: Template or connector proposal
+description: Describe the audience, events and expected bot behavior.
+title: "[Idea] "
+body:
+  - type: textarea
+    id: example
+    attributes:
+      label: Who benefits and what should the bot do?
+      description: Give synthetic input and the expected notification.
+    validations:
+      required: true
+  - type: textarea
+    id: requirements
+    attributes:
+      label: External services, permissions and privacy considerations

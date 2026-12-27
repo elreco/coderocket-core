@@ -1,0 +1,33 @@
+name: Core verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  isolated:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and verify on loopback only
+        run: node tests/isolated.mjs
+      - name: Start a disposable studio
+        run: CORE_PORT=33218 docker compose -p core-review up -d --build --wait
+      - name: Verify the browser journeys
+        run: |
+          npm ci --no-fund --no-audit
+          npm run browser
+      - if: always()
+        run: docker compose -p core-review down

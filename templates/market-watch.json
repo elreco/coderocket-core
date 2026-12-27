@@ -1,0 +1,25 @@
+{
+  "name": "Market Watch",
+  "locale": "en",
+  "welcome": "Welcome to Market Watch. Send /stop to unsubscribe.",
+  "steps": [
+    {
+      "kind": "crypto",
+      "key": "BTC",
+      "id": "5cf18258-f938-47e1-bf15-045632a7d510",
+      "text": "{key} crossed your target at ${value}.",
+      "amount": 70000,
+      "connector": "webhook",
+      "below": false
+    },
+    {
+      "kind": "crypto",
+      "key": "ETH",
+      "id": "5cf18258-f938-47e1-bf15-045632a7d511",
+      "text": "{key} crossed your target at ${value}.",
+      "amount": 3000,
+      "connector": "webhook",
+      "below": false
+    }
+  ]
+}

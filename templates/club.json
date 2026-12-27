@@ -1,0 +1,25 @@
+{
+  "name": "Club Réservation",
+  "locale": "fr",
+  "welcome": "Bienvenue au club ! Envoyez /reserver suivi de la date ou /aide pour nous joindre.",
+  "steps": [
+    {
+      "kind": "booking",
+      "key": "/reserver",
+      "id": "cb1104d8-6ab7-4577-8150-dee603a42a20",
+      "text": "Réservation confirmée pour {text}.",
+      "amount": 0,
+      "connector": "webhook",
+      "below": false
+    },
+    {
+      "kind": "support",
+      "key": "/aide",
+      "id": "cb1104d8-6ab7-4577-8150-dee603a42a21",
+      "text": "Votre demande a bien été enregistrée.",
+      "amount": 0,
+      "connector": "webhook",
+      "below": false
+    }
+  ]
+}

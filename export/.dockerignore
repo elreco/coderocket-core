@@ -1,0 +1,7 @@
+*
+!engine/
+!lib/
+!plugins/
+!package.json
+!package-lock.json
+!bot.json
