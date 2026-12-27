@@ -4,7 +4,7 @@ Core is for **one trusted operator**. It has no login or multi-tenant boundary. 
 
 ## Report privately
 
-Use GitHub's **Security → Report a vulnerability** if available. Otherwise request a private reporting channel from the repository owner without including exploit details. Never include a real Telegram token, API key, invoice, sender identifier or full database in an issue. Include the revision, component, impact and a minimal safe reproduction.
+Use [GitHub private vulnerability reporting](https://github.com/elreco/coderocket-core/security/advisories/new). Never include a real Telegram token, API key, invoice, sender identifier or full database in an issue. Include the revision, component, impact and a minimal safe reproduction.
 
 ## Protect data
 
