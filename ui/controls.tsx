@@ -7,6 +7,7 @@ import {
   ChevronDown,
   CodeXml,
   Cpu,
+  CreditCard,
   Database,
   Globe,
   KeyRound,
@@ -38,6 +39,7 @@ const symbols = {
   source: Globe,
   inbound: Radio,
   channel: Send,
+  payments: CreditCard,
   gt: ArrowUpRight,
   lt: ArrowDownRight,
   everyone: Users,
@@ -124,7 +126,7 @@ export function Picker({
           avoidCollisions
           hideWhenDetached
         >
-          <Select.Viewport className="crChoices">
+          <Select.Viewport className="crSelectViewport">
             {options.map((o) => (
               <Select.Item key={o.value} value={o.value} textValue={o.label} className="crChoice">
                 {o.icon && (

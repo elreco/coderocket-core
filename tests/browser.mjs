@@ -63,7 +63,16 @@ try {
       await expect(threshold).toHaveValue('70000')
       const direction = page.getByRole('combobox', { name: fr ? 'Sens' : 'Direction', exact: true })
       await direction.click()
-      await expect(page.getByRole('listbox')).toBeInViewport()
+      const menu = page.getByRole('listbox')
+      await expect(menu).toBeInViewport()
+      const options = menu.getByRole('option')
+      await expect(options).toHaveCount(2)
+      const [above, below] = await options.evaluateAll((items) =>
+        items.map((item) => item.getBoundingClientRect().toJSON()),
+      )
+      assert.equal(above.left, below.left)
+      assert.equal(above.width, below.width)
+      assert.ok(above.bottom <= below.top, 'Each option should have its own row')
       await page.keyboard.press('End')
       await expect(page.getByRole('option', { name: /Below|En dessous/ })).toBeFocused()
       await page.keyboard.press('Enter')

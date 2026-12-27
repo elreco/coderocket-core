@@ -127,7 +127,7 @@ button.crSelect.compact {
   background: var(--white);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 14px;
   padding: 5px;
   overflow: hidden;
   box-shadow:
@@ -136,35 +136,50 @@ button.crSelect.compact {
   transform-origin: var(--radix-select-content-transform-origin);
   animation: pickIn 0.15s ease-out;
 }
-.crChoices {
+.crSelectViewport {
+  display: block;
+  min-height: 0;
   overscroll-behavior: contain;
+}
+/* Radix hides the native scrollbar. Keep long lists discoverable without
+   inserting scroll buttons that move options as the selection changes. */
+.crList .crSelectViewport {
+  scrollbar-width: thin;
+  scrollbar-color: var(--field-edge) transparent;
+}
+.crList .crSelectViewport::-webkit-scrollbar {
+  display: block;
+  width: 6px;
+}
+.crSelectViewport::-webkit-scrollbar-thumb {
+  background: var(--field-edge);
+  border-radius: 6px;
 }
 .crChoice {
   position: relative;
   display: flex;
+  width: 100%;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   min-height: 42px;
-  padding: 9px 36px 9px 12px;
-  line-height: 1.25;
-  font-size: 14px;
-  font-weight: 600;
+  padding: 9px 36px 9px 10px;
+  text-align: left;
+  font: 520 0.9rem/1.35 var(--cr-sans);
   cursor: pointer;
   outline: none;
-  border-radius: 11px;
+  border-radius: 9px;
   user-select: none;
-  transition: background 0.12s;
-}
-.crChoice[data-state='checked'] {
-  background: var(--field-active);
+  transition: background-color 0.12s;
 }
 .crChoice[data-highlighted] {
   background: var(--soft);
-  box-shadow: inset 0 0 0 1px var(--line);
 }
-.crChoice[data-state='checked'][data-highlighted] {
+.crChoice[data-state='checked'] {
   background: var(--field-active);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--telegram) 35%, transparent);
+  font-weight: 650;
+}
+.crChoice:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus);
 }
 .crSelected {
   position: absolute;
@@ -177,6 +192,11 @@ button.crSelect.compact {
   flex: none;
   display: grid;
   place-items: center;
+  width: 20px;
+  color: var(--muted);
+}
+.crChoice[data-state='checked'] .crMark {
+  color: var(--link);
 }
 .crDetails {
   display: grid;
