@@ -2,6 +2,13 @@ import { z } from 'zod'
 import { block, label, kinds, type Kind, type Locale } from './catalog'
 export * from './catalog'
 export const connectors = ['webhook', 'discord', 'sheets', 'make', 'n8n', 'database', 'rest'] as const
+// Question prompts can include a finite list of allowed answers separated by "|".
+export const formKinds = ['lead', 'support', 'booking', 'forward']
+export const maxSteps = 24
+export function parseQuestion(line: string) {
+  const [prompt, ...options] = line.split('|').map((v) => v.trim())
+  return { prompt, options }
+}
 export const stepSchema = z
   .object({
     id: z.string().uuid(),
@@ -12,11 +19,32 @@ export const stepSchema = z
     below: z.boolean(),
     connector: z.enum(connectors),
     requires: z.string().uuid().optional(),
+    questions: z.array(z.string().trim().min(1).max(240)).min(1).max(8).optional(),
   })
   .strict()
   .superRefine((s, c) => {
     const check = (v: boolean, field: string) => {
       if (!v) c.addIssue({ code: 'custom', path: [field], message: 'Invalid ' + field })
+    }
+    if (s.questions) {
+      check(
+        formKinds.includes(s.kind) &&
+          /^\/[a-z0-9_]{1,32}$/.test(s.key) &&
+          !['/start', '/stop', '/cancel'].includes(s.key),
+        'questions',
+      )
+      const count = s.questions.length
+      check(s.kind !== 'booking' || count === 1, 'questions')
+      for (const line of s.questions) {
+        const { prompt, options } = parseQuestion(line)
+        check(
+          !!prompt &&
+            options.length <= 10 &&
+            options.every((v) => v && !v.startsWith('/')) &&
+            new Set(options.map((v) => v.toLowerCase())).size === options.length,
+          'questions',
+        )
+      }
     }
     if (s.kind !== 'assistant') check(!!s.key, 'key')
     if (['member', 'channel', 'shop'].includes(s.kind))
@@ -30,7 +58,7 @@ export const scenario = z
     name: z.string().trim().min(1).max(60),
     locale: z.enum(['fr', 'en']),
     welcome: z.string().min(1).max(1200),
-    steps: z.array(stepSchema).min(1).max(24),
+    steps: z.array(stepSchema).min(1).max(maxSteps),
   })
   .strict()
   .refine((b) => new Set(b.steps.map((s) => s.id)).size === b.steps.length, 'Duplicate IDs')
@@ -80,6 +108,15 @@ const rules: Partial<Record<Kind, RegExp>> = {
   forward: /discord|sheets|n8n|make\.com/i,
   reply: /reply|r[eé]pon|say|dire/i,
 }
+export const unsupportedMessage = (fr: boolean) =>
+  fr
+    ? 'Cette demande dépasse les blocs disponibles. Essayez un modèle, ajoutez une connexion ou adaptez le code exporté.'
+    : 'This request needs more than the available blocks. Try a template, add a connection or extend the exported code.'
+export function needsExternalAction(prompt: string) {
+  return /\b(?:auto[- ]?trad(?:e|ing)|place (?:an? )?(?:buy |sell )?orders?|passer? (?:des |un )?ordres?|trad(?:e|ing) automatique|execute trades?|ach[eè]te[r]? (?:du |des )?(?:bitcoin|btc|eth)\b|(?:buy|sell) (?:bitcoin|btc|eth)\b)/i.test(
+    prompt,
+  )
+}
 // Deterministic, offline starting point. Never run model-generated source.
 export function localBuild(prompt: string, l: Locale, existing?: Flow): Flow {
   const p = prompt.trim()
@@ -99,10 +136,11 @@ export function localBuild(prompt: string, l: Locale, existing?: Flow): Flow {
     matches.splice(matches.indexOf('price'), 1)
   const kind = matches[0] ?? 'reply'
   const f = existing ? structuredClone(existing) : template(kind, l)
-  if (!existing && !matches.length) {
-    f.name = p.slice(0, 55)
-    f.steps[0].text = p.slice(0, 1200)
-  }
+  if (
+    needsExternalAction(p) ||
+    (!existing && !matches.length && !/^(?:welcome|accueil|rename|renomme|nomme) /i.test(p))
+  )
+    throw new Error('unsupported')
   if (/^(rename|renomme|nomme) /i.test(p)) {
     f.name = p.slice(p.indexOf(' ') + 1, 66)
     return scenario.parse(f)
@@ -181,7 +219,11 @@ export type Signal = {
   id?: string
   step?: string
 }
-export type Memory = { active?: boolean; seen?: Record<string, string> }
+export type Memory = {
+  active?: boolean
+  seen?: Record<string, string>
+  form?: { step: string; version: string; answers: string[]; until: number }
+}
 export type Effect = {
   type: 'say' | 'delete' | 'invite' | 'invoice' | 'record' | 'ai' | 'forward' | 'script'
   text: string
@@ -203,6 +245,15 @@ export function run(
   const msg = event.type === 'message',
     raw = event.text.trim(),
     cmd = raw.split(/\s/)[0].split('@')[0].toLowerCase()
+  // Form state is persisted by the caller per bot and private chat, never globally.
+  if (msg && raw.startsWith('/')) {
+    if (cmd === '/cancel' && memory.form) {
+      delete memory.form
+      emit(t('Cancelled.', 'Demande annulée.'))
+      return { memory, effects }
+    }
+    delete memory.form
+  }
   if (msg && cmd === '/stop') {
     memory.active = false
     emit(t('Unsubscribed. Send /start to return.', 'Désabonné. Envoyez /start pour revenir.'))
@@ -239,6 +290,56 @@ export function run(
     return { memory, effects }
   }
   if (!msg && !memory.active) return { memory, effects }
+  if (msg) {
+    const pending = memory.form
+    const s = pending
+      ? flow.steps.find((step) => step.id === pending.step)
+      : flow.steps.find((step) => step.questions && step.key === cmd)
+    if (pending || s?.questions) {
+      delete memory.form
+      const version = s && JSON.stringify([s.kind, s.key, s.requires, s.connector, s.questions])
+      if (
+        !s?.questions ||
+        !version ||
+        (pending && (pending.version !== version || pending.until <= Date.now()))
+      ) {
+        emit(t('Session ended. Start the command again.', 'Session terminée. Relancez la commande.'))
+        return { memory, effects }
+      }
+      if (s.requires && !paid.includes(s.requires)) {
+        emit(
+          t('For members only. Subscribe with ', 'Réservé aux membres. Abonnez-vous avec ') +
+            flow.steps.find((m) => m.id === s.requires)?.key,
+        )
+        return { memory, effects }
+      }
+      const answers = pending ? [...pending.answers] : []
+      const answer = pending ? raw : raw.slice(raw.split(/\s/)[0].length).trim()
+      const current = parseQuestion(s.questions[answers.length])
+      const value = current.options.length
+        ? current.options.find((v) => v.toLowerCase() === answer.toLowerCase())
+        : answer
+      const valid = value && value.length <= 300 && !/[\r\n]/.test(value)
+      if (valid) answers.push(value)
+      if (answers.length === s.questions.length) {
+        emit(
+          s.kind === 'booking'
+            ? answers[0]
+            : answers
+                .map((answer, i) => parseQuestion(s.questions![i]).prompt + ' ' + answer)
+                .join('\n'),
+          s,
+          s.kind === 'forward' ? 'forward' : 'record',
+        )
+      } else {
+        memory.form = { step: s.id, version, answers, until: Date.now() + 900000 }
+        const { prompt, options } = parseQuestion(s.questions[answers.length])
+        const retry = answer && !valid ? t('Please check your answer. ', 'Vérifiez votre réponse. ') : ''
+        emit(retry + prompt + (options.length ? '\n' + options.join(' · ') : '') + '\n/cancel', s)
+      }
+      return { memory, effects }
+    }
+  }
   for (const s of flow.steps) {
     if (event.step && s.id !== event.step) continue
     if (s.requires && !paid.includes(s.requires)) {

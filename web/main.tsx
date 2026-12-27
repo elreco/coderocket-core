@@ -1,3 +1,5 @@
+import { recipes } from '../ui/recipes'
+import { containsCredential } from '../lib/credentials'
 import { ModelPicker } from '../ui/controls'
 import { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -32,7 +34,17 @@ import '../ui/controls.css'
 import { api, Art, tFor } from '../ui/common'
 import { Button, IconButton, Tabs, Field, Telegram, Section } from '../ui/kit'
 import { Builder, Simulator } from '../ui/editor'
-import { kinds, template, description, label, scenario, block, type Flow, type Kind } from '../engine'
+import {
+  unsupportedMessage,
+  kinds,
+  template,
+  description,
+  label,
+  scenario,
+  block,
+  type Flow,
+  type Kind,
+} from '../engine'
 
 const fr = location.pathname.startsWith('/fr')
 const l = fr ? 'fr' : 'en',
@@ -58,6 +70,7 @@ type Project = Entry & {
   orders: { charge: string; chat: string; amount: number; status: string; expires: number | null }[]
 }
 const errors: Record<string, string> = {
+  unsupported: unsupportedMessage(fr),
   conflict: t(
     'This draft changed in another window. Reload before saving.',
     'Une autre fenêtre a modifié ce brouillon. Rechargez la page.',
@@ -87,6 +100,10 @@ const errors: Record<string, string> = {
   ),
   ai: t('Add a provider key for this block.', 'Ajoutez une clé de fournisseur pour ce bloc.'),
   plugin: t('Install the referenced plugin first.', 'Installez le plugin requis.'),
+  credential: t(
+    'Remove tokens and API keys. Use the local environment file.',
+    'Retirez les tokens et clés API. Utilisez le fichier d’environnement local.',
+  ),
   ai_unavailable: t(
     'Provider unavailable. Check your API key and model.',
     'Fournisseur indisponible. Vérifiez la clé et le modèle.',
@@ -213,6 +230,9 @@ function App() {
             CodeRocket <span className="pill">Core</span>
           </button>
           <div className="row">
+            <a className="lang" href={fr ? '/fr/demo' : '/demo'}>
+              {t('Demo', 'Démo')}
+            </a>
             <span className="localHint">
               <i />
               {t('On this device', 'Sur cet appareil')}
@@ -284,6 +304,7 @@ function App() {
                   onSubmit={(e) => {
                     e.preventDefault()
                     if (!prompt.trim()) return
+                    if (containsCredential(prompt)) return setError(errors.credential)
                     attempt(async () => {
                       const flow = await api('generate', { prompt, locale: l, provider: model })
                       open(await api('create', { flow }))
@@ -365,23 +386,31 @@ function App() {
                 items={groupNames()}
               />
               <div className="grid">
-                {filter === 'community'
-                  ? home.templates.map((f) => (
-                      <button className="card" key={f.name} onClick={() => create(f)}>
-                        <Art k={f.steps[0].kind} />
-                        <b>{f.name}</b>
-                        <small>{f.steps.map((s) => label(s.kind, l)).join(' · ')}</small>
+                {filter === 'workflows'
+                  ? recipes(fr).map((r) => (
+                      <button className="card" key={r.slug} onClick={() => create(r.build())}>
+                        <Art k={r.kinds[0]} />
+                        <b>{r.title}</b>
+                        <small>{r.summary}</small>
                       </button>
                     ))
-                  : kinds
-                      .filter((k) => filter === 'all' || group(k) === filter)
-                      .map((k) => (
-                        <button className="card" key={k} onClick={() => create(template(k, l))}>
-                          <Art k={k} />
-                          <b>{label(k, l)}</b>
-                          <small>{description(k, l)}</small>
+                  : filter === 'community'
+                    ? home.templates.map((f) => (
+                        <button className="card" key={f.name} onClick={() => create(f)}>
+                          <Art k={f.steps[0].kind} />
+                          <b>{f.name}</b>
+                          <small>{f.steps.map((s) => label(s.kind, l)).join(' · ')}</small>
                         </button>
-                      ))}
+                      ))
+                    : kinds
+                        .filter((k) => filter === 'all' || group(k) === filter)
+                        .map((k) => (
+                          <button className="card" key={k} onClick={() => create(template(k, l))}>
+                            <Art k={k} />
+                            <b>{label(k, l)}</b>
+                            <small>{description(k, l)}</small>
+                          </button>
+                        ))}
               </div>
             </div>
           ) : (
@@ -795,6 +824,7 @@ function groupNames() {
     ['alerts', t('Alerts', 'Alertes')],
     ['sell', t('Business', 'Ventes')],
     ['chat', t('Interactions', 'Interactions')],
+    ['workflows', t('Use cases', 'Cas d’usage')],
     ['community', t('Community', 'Communauté')],
   ]
 }

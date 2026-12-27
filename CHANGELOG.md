@@ -1,0 +1,27 @@
+# Changelog
+
+## 0.2.0-beta.1 · 2026-12-27
+
+Public preview for evaluation. [Read the license coverage](docs/licensing.md) before distributing Core or an exported project. No license change accompanies this release.
+
+### Added
+
+- A browser-only playground in English and French with new drafts, editable templates, undo, redo, simulation and downloadable TypeScript projects.
+- Ten templates for alerts, customer support, lead capture, paid communities, appointments, news, affiliate campaigns and FAQs.
+- Guided conversations with open questions, allowed choices, cancellation, per-chat state, timeouts and membership checks.
+- Automated checks for exported code running offline, separate tabs, common secret formats, localized flows and preview expiry.
+
+### Changed
+
+- The simulator acknowledges recorded data, rejects repeat bookings, previews external effects and can replay a feed item.
+- Unrecognized initial local prompts no longer become a reply that repeats the prompt. Providers can explicitly report unsupported requests.
+- ZIPs carry sanitized environment keys. Keep real credentials in your deployment environment.
+- Subscription messages identify the recurring period. Live financial operations are outside the automated suite.
+
+### Upgrading
+
+Back up the stopped SQLite volume and environment before updating. Rebuild with `docker compose up --build -d`. Existing scenarios can omit guided questions. Earlier runners cannot parse new question fields. Export a fresh runner when you add a guided conversation. Pause the previous instance before starting another poller.
+
+## 0.1.0 · Initial development series
+
+Visual editor, local SQLite operation, version history, Telegram simulator, Telegram polling, user-supplied AI credentials, connectors, scripts and isolated export verification.

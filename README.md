@@ -1,14 +1,22 @@
-![CodeRocket Core. Build your own Telegram bots. Run them locally.](docs/cover.png)
+![CodeRocket Core. Build Telegram bots visually or with AI.](docs/cover.png)
 
 # CodeRocket Core · Self-hosted Telegram bot builder
 
-**Create a Telegram bot visually, test it offline and export a standalone TypeScript project.** Start with a template or describe an idea. Drag blocks into place, preview messages in a Telegram simulator and restore previous versions. Run the bot on your own machine with Docker.
+**Build Telegram bots visually or with AI. Test locally. Export real code. Deploy anywhere.**
+
+[**Try the interactive demo**](https://coderocket.app/demo) · [Install with Docker](#quick-start) · [Browse 10 templates](#telegram-bot-templates) · [Français](README.fr.md)
+
+Drag blocks into place, simulate a Telegram conversation and download a standalone TypeScript project. The demo needs no login, Telegram token or AI key. It uses local rules and sample events. Export before closing your tab.
+
+**Public preview · v0.2.0-beta.1** · The engine is MIT. The Studio and exported runner have no project-wide license yet. [Review the scope before client delivery](docs/licensing.md).
 
 [![Core verification](https://github.com/elreco/coderocket-core/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/elreco/coderocket-core/actions/workflows/verify.yml)
 
 [Website](https://coderocket.app/core) · [Quick start](#quick-start) · [Connect Telegram](#connect-telegram) · [Export](#run-an-exported-bot) · [Connectors](docs/connectors.md) · [Verification](docs/verification.md) · [Français](README.fr.md)
 
 Core needs no CodeRocket account, subscription or cloud endpoint. You control the host, tokens and data. Local rules, version history and the simulator work without API keys. Your hosting and any external API usage are your responsibility.
+
+[![Real browser demo. Run an alert, skip a duplicate, edit the threshold and download a ZIP.](docs/demo.gif)](https://coderocket.app/demo)
 
 ## Quick start
 
@@ -23,6 +31,8 @@ docker compose ps
 
 Open **[the local studio](http://127.0.0.1:3218)** or [the French interface](http://127.0.0.1:3218/fr). The first build downloads a Node image and locked public npm packages. No environment file is required. The studio is a single-operator application bound to loopback. Keep it private.
 
+Open [the local playground](http://127.0.0.1:3218/demo) to explore without writing to the database. To keep a browser project, unzip your download and import `bot.json` in the studio.
+
 ### Build a working alert in two minutes
 
 1. Choose **Crypto alerts**. Leave the direction at **Above** and the threshold at **70000**.
@@ -34,6 +44,29 @@ Open **[the local studio](http://127.0.0.1:3218)** or [the French interface](htt
 ![English visual editor showing a BTC threshold beside a simulator with two identical inputs and one notification](docs/studio.png)
 
 Local execution persists events and notifications in SQLite. The interactive simulator has its own disposable memory. Neither one sends a real message. Network effects are shown as previews in local mode.
+
+## Telegram bot templates
+
+Choose **Use cases** in the local library. Each copy gets its own block IDs and access rules. The links below open bilingual guides with a browser demo.
+
+| Template | What you can test |
+| --- | --- |
+| [Crypto Price Alert Bot](https://coderocket.app/templates/crypto-price-alert) | One alert per crossing |
+| [AI Customer Support Bot](https://coderocket.app/templates/ai-customer-support) | AI replies and human tickets |
+| [Lead Generation Bot](https://coderocket.app/templates/lead-generation) | Guided brief and timeline |
+| [Paid Telegram Community Bot](https://coderocket.app/templates/paid-telegram-community) | Recurring Stars pass and gated commands |
+| [Appointment Booking Bot](https://coderocket.app/templates/appointment-booking) | Validate slot codes and reject duplicates |
+| [E-commerce Stock Alert Bot](https://coderocket.app/templates/ecommerce-stock-alert) | Restock event from a JSON feed |
+| [RSS / News Bot](https://coderocket.app/templates/rss-news) | Latest RSS or Atom entry |
+| [Product Price Tracker](https://coderocket.app/templates/product-price-tracker) | Notify below a target |
+| [Affiliate Marketing Bot](https://coderocket.app/templates/affiliate-marketing) | Disclosed offer and referral link |
+| [AI FAQ Bot](https://coderocket.app/templates/ai-faq) | Fixed commands and an AI fallback |
+
+### Build a conversation
+
+In a lead, support or forwarding block, choose **Add a question**. Write `Project type? | Website | Automation` to validate a choice. Add a second question such as `What is your deadline?`. Send the command to start, answer in sequence, or use `/cancel`. The runner creates one record or forwards the completed answers to the configured connection. A booking uses one slot question. It checks allowed values and duplicate reservations without synchronizing an external calendar.
+
+Local rules cover a subset of prompts. With an AI key, a model assembles validated blocks. A scenario accepts up to 24 blocks and each guided conversation up to eight questions. Custom behavior can require a [connector](docs/connectors.md), a [plugin](plugins/uppercase.json) or changes to the exported source. Never paste secrets into a prompt.
 
 ## Connect Telegram
 
@@ -94,6 +127,12 @@ Hosted billing, managed infrastructure, agency tools, premium marketplace, hoste
 - `docker compose stop` preserves data. `docker compose start` resumes it. To change port, set `CORE_PORT` in `.env` and recreate the container.
 - The volume at `/core/data` stores SQLite, including personal data. Stop Core before copying this directory. See [backup, recovery and security](SECURITY.md).
 - With Docker and Node.js 22.16+ installed, run `node tests/isolated.mjs` to build and verify both Core and a separate export. No keys required. [Results and remaining live checks](docs/verification.md).
+
+## Project status
+
+[Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/elreco/coderocket-core/releases) · [Security](SECURITY.md)
+
+Self-hosted Core includes local logs, edits, versions, simulations, connectors and exports. [CodeRocket Cloud](https://coderocket.app) is optional for managed hosting and integrated AI. There are no hosted billing modules or commercial bot quotas in Core.
 
 ## Contribute
 

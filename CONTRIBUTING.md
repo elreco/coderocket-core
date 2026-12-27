@@ -29,6 +29,10 @@ Open http://127.0.0.1:3218. Rebuild the web bundle after editing the UI. Work on
 
 For plugins, use a unique lowercase name and a short command. Provide tests for a normal input and an edge case. For connectors, document permissions and test failures without live requests. See [the adapter guide](docs/connectors.md).
 
+## Add a use case
+
+Use a stable, lowercase slug in `ui/recipes.ts`. Supply an English and French title, purpose, test input, setup instructions and editable blocks. Keep template construction deterministic except for fresh block IDs. Extend `tests/recipes.test.ts` with expected effects, a negative case and any access checks. Use placeholder URLs and synthetic records. Do not fetch live data to render the gallery.
+
 ## Before submitting
 
 Run the [verification commands](docs/verification.md), describe what changed and attach anonymized screenshots for UI changes. Include any untested external steps. Never post a vulnerability in a public issue. See [security reporting](SECURITY.md).

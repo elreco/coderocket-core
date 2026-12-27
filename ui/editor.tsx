@@ -1,3 +1,4 @@
+import { containsCredential } from '../lib/credentials'
 import { Picker, ModelPicker, connectionOptions } from './controls'
 import { useState, useRef, useEffect } from 'react'
 import { DndContext, closestCenter, useSensor, useSensors, PointerSensor } from '@dnd-kit/core'
@@ -16,6 +17,9 @@ import {
 import {
   block,
   canRestrict,
+  formKinds,
+  maxSteps,
+  parseQuestion,
   label,
   kinds,
   connectors,
@@ -33,6 +37,7 @@ type EditProps = {
   flow: Flow
   change: (f: Flow) => void
   fr: boolean
+  previewOnly?: boolean
   providers: string[]
   attempt: (fn: () => Promise<any>) => void
 }
@@ -175,6 +180,59 @@ function Rule({
               onChange={(e) => update({ ...s, text: e.target.value })}
             />
           </Field>
+          {formKinds.includes(s.kind) && (
+            <div className="stack">
+              {s.questions?.map((q, i) => (
+                <div key={i} className="row">
+                  <label className="grow field">
+                    {t('Question', 'Question')} {i + 1}
+                    <input
+                      value={q}
+                      maxLength={240}
+                      placeholder={t('Service? | Design | Support', 'Service ? | Design | Assistance')}
+                      onChange={(e) =>
+                        update({
+                          ...s,
+                          questions: s.questions!.map((prev, j) => (i === j ? e.target.value : prev)),
+                        })
+                      }
+                    />
+                  </label>
+                  <IconButton
+                    label={t('Remove question', 'Retirer la question') + ' ' + (i + 1)}
+                    onClick={() => {
+                      const edited = { ...s, questions: s.questions!.filter((_, j) => j !== i) }
+                      if (!edited.questions.length) update({ ...s, questions: undefined })
+                      else update(edited)
+                    }}
+                  >
+                    <Trash2 />
+                  </IconButton>
+                </div>
+              ))}
+              {!!s.questions?.length && (
+                <small>
+                  {t(
+                    'Separate choices with | or leave the answer open. /cancel stops the conversation.',
+                    'Séparez les choix par | ou laissez une réponse libre. /cancel annule la demande.',
+                  )}
+                </small>
+              )}
+              {(s.questions?.length || 0) < (s.kind === 'booking' ? 1 : 8) && (
+                <Button
+                  onClick={() =>
+                    update({
+                      ...s,
+                      questions: [...(s.questions || []), t('Your answer?', 'Votre réponse ?')],
+                    })
+                  }
+                >
+                  <Plus />
+                  {t('Add a question', 'Ajouter une question')}
+                </Button>
+              )}
+            </div>
+          )}
           {canRestrict(s.kind) && memberships.length > 0 && (
             <Field title={t('Who can use this block?', 'Qui a accès à ce bloc ?')}>
               <Picker
@@ -237,7 +295,7 @@ function Rule({
     </div>
   )
 }
-export function Builder({ flow, change, fr, providers, attempt }: EditProps) {
+export function Builder({ flow, change, fr, providers, attempt, previewOnly }: EditProps) {
   const t = tFor(fr)
   const [view, setView] = useState('flow'),
     [open, setOpen] = useState(flow.steps[0]?.id),
@@ -249,6 +307,7 @@ export function Builder({ flow, change, fr, providers, attempt }: EditProps) {
   function chat() {
     if (!instruction.trim()) return
     attempt(async () => {
+      if (containsCredential([instruction, flow])) throw new Error('credential')
       const updated =
         model === 'Local'
           ? localBuild(instruction, flow.locale, flow)
@@ -356,30 +415,40 @@ export function Builder({ flow, change, fr, providers, attempt }: EditProps) {
             </SortableContext>
           </DndContext>
           <Button
-            disabled={flow.steps.length >= 24}
+            disabled={flow.steps.length >= maxSteps}
             aria-expanded={picker}
             onClick={() => setPicker(!picker)}
           >
             <Plus />
             {t('Add block', 'Ajouter un bloc')}
           </Button>
+          {flow.steps.length >= maxSteps && (
+            <small>
+              {t(
+                'This scenario has reached the technical limit of 24 blocks.',
+                'Ce scénario a atteint la limite technique de 24 blocs.',
+              )}
+            </small>
+          )}
           {picker && (
             <div className="picker surface">
-              {kinds.map((k) => (
-                <button
-                  key={k}
-                  className="row"
-                  onClick={() => {
-                    const s = block(k, flow.locale)
-                    change({ ...flow, steps: [...flow.steps, s] })
-                    setOpen(s.id)
-                    setPicker(false)
-                  }}
-                >
-                  <Art k={k} />
-                  {label(k, flow.locale)}
-                </button>
-              ))}
+              {kinds
+                .filter((k) => !previewOnly || k !== 'script')
+                .map((k) => (
+                  <button
+                    key={k}
+                    className="row"
+                    onClick={() => {
+                      const s = block(k, flow.locale)
+                      change({ ...flow, steps: [...flow.steps, s] })
+                      setOpen(s.id)
+                      setPicker(false)
+                    }}
+                  >
+                    <Art k={k} />
+                    {label(k, flow.locale)}
+                  </button>
+                ))}
             </div>
           )}
         </>
@@ -432,6 +501,7 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
     [text, setText] = useState(''),
     [lines, setLines] = useState<string[][]>([]),
     [paid, setPaid] = useState<string[]>([])
+  const records = useRef(new Set<string>())
   const memory = useRef<Memory>({}),
     history = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -441,17 +511,34 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
   function test(event: Signal) {
     const result = run(flow, event, memory.current, paid)
     memory.current = result.memory
-    const additions = result.effects.map((e) => [
-      e.type === 'say'
-        ? e.text
-        : e.type === 'invoice'
-          ? t('Simulate payment', 'Simuler le paiement') + ' · ' + e.text
-          : '[' +
-            e.type +
-            '] ' +
-            (e.type === 'record' ? e.step?.text || '' : t('Preview only', 'Simulation')),
-      e.type === 'invoice' ? e.step!.id : 'bot',
-    ])
+    const additions = result.effects.map((e) => {
+      if (e.type === 'record' && e.step) {
+        const id = e.step.id + ':' + (e.step.kind === 'contest' ? 'user' : e.text.toLowerCase())
+        const unique = ['booking', 'contest'].includes(e.step.kind)
+        const reply =
+          unique && records.current.has(id)
+            ? t('Already registered.', 'Déjà enregistré.')
+            : e.step.text.replaceAll('{text}', () => e.text)
+        if (unique) records.current.add(id)
+        return [reply, 'bot']
+      }
+      return [
+        e.type === 'say'
+          ? e.text
+          : e.type === 'invoice'
+            ? t('Simulate payment', 'Simuler le paiement') +
+              ' · ' +
+              e.text +
+              (e.step?.kind === 'member' ? t(' every 30 days', ' tous les 30 jours') : '')
+            : e.type === 'ai'
+              ? t(
+                  'AI preview · A connected provider would answer here.',
+                  'Aperçu IA · Un fournisseur connecté répondrait ici.',
+                )
+              : '[' + e.type + '] ' + t('Preview only', 'Simulation'),
+        e.type === 'invoice' ? e.step!.id : 'bot',
+      ]
+    })
     setLines(
       [...lines, [event.text || event.key + ' · ' + event.value, 'user'], ...additions].slice(-65),
     )
@@ -463,6 +550,8 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
   const commands = Array.from(
     new Set(['/start', ...flow.steps.map((s) => s.key).filter((v) => v.startsWith('/')), '/stop']),
   )
+  const form = memory.current.form
+  const prompt = form && flow.steps.find((s) => s.id === form.step)?.questions?.[form.answers.length]
   return (
     <aside id="simulator" className="sim surface">
       <div className="row simTop">
@@ -477,6 +566,8 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
             setPaid([])
             setLines([])
             memory.current = {}
+            records.current.clear()
+            setText('')
           }}
         >
           <RotateCcw />
@@ -519,6 +610,12 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
         )}
       </div>
       <div className="simActions">
+        {prompt &&
+          [...parseQuestion(prompt).options, '/cancel'].map((v, i) => (
+            <button key={'choice' + i} onClick={() => send(v)}>
+              {v}
+            </button>
+          ))}
         {commands.map((k) => (
           <button key={k} onClick={() => send(k)}>
             {k}
@@ -531,6 +628,23 @@ export function Simulator({ flow, fr }: { flow: Flow; fr: boolean }) {
               key={s.id}
               onClick={() =>
                 test({ type: 'price', key: s.key, text: '', value: s.amount + (s.below ? -1 : 1) })
+              }
+            >
+              {t('Trigger', 'Déclencher')} {s.key}
+            </button>
+          ))}
+        {flow.steps
+          .filter((s) => ['rss', 'summary', 'schedule', 'hook'].includes(s.kind))
+          .map((s) => (
+            <button
+              key={s.id}
+              onClick={() =>
+                test({
+                  type: s.kind === 'summary' ? 'rss' : (s.kind as Signal['type']),
+                  key: s.key,
+                  text: t('New article · Design tools', 'Nouvel article · Outils design'),
+                  id: 'preview-1',
+                })
               }
             >
               {t('Trigger', 'Déclencher')} {s.key}

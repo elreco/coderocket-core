@@ -21,3 +21,7 @@ Use a dedicated bot. Stop every other poller and remove its webhook yourself. Co
 Set OPENAI_API_KEY and optionally OPENAI_MODEL or ANTHROPIC_API_KEY for AI blocks. Your provider may charge you. COINGECKO_KEY is optional. Set PAYMENT_SUPPORT to a real contact for Stars sales. CONNECTORS_JSON maps source, rss, webhook, discord, make, n8n and rest to HTTPS URLs, channel to a private channel ID, database to an object with url and key, and sheets to an object with client_email, private_key, spreadsheet and range. Prices use a numeric value field or a field named after the product. Set INBOUND_SECRET to at least 32 random characters to enable POST /events on port 3219 with Authorization Bearer and application/json. Expose that route only behind TLS. Supported event types are price, rss and hook. Give feed and webhook events a stable id.
 
 State is stored in data/core.sqlite. Back up the entire stopped data directory. No delivery service can guarantee exactly-once Telegram delivery across a crash after a successful network request. The engine is covered by engine/LICENSE. No new license is granted for the other components by this file.
+
+## Before delivering a project
+
+The engine has an MIT notice in engine/LICENSE. This preview has no project-wide license for the runner or the ZIP. Review redistribution rights, including those for plugins, sample material and your client content. Environment values are intentionally blank. Never embed credentials in commands, messages or bot.json.

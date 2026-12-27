@@ -1,0 +1,409 @@
+import { block, scenario, type Flow, type Step, type Kind } from '../engine'
+
+type Rule = [Kind, Partial<Step>]
+export type Recipe = {
+  slug: string
+  title: string
+  summary: string
+  example: string
+  setup: string
+  kinds: Kind[]
+  build: () => Flow
+}
+
+// Store instructions, never tokens or live customer data. Generate fresh IDs per copy.
+export function recipes(fr: boolean): Recipe[] {
+  const locale = fr ? 'fr' : 'en'
+  const t = (en: string, french: string) => (fr ? french : en)
+  function recipe(
+    slug: string,
+    title: string,
+    summary: string,
+    example: string,
+    setup: string,
+    welcome: string,
+    ...rules: Rule[]
+  ): Recipe {
+    return {
+      slug,
+      title,
+      summary,
+      example,
+      setup,
+      kinds: rules.map(([kind]) => kind),
+      build() {
+        const steps = rules.map(([kind, patch]) => ({ ...block(kind, locale), ...patch }))
+        for (const step of steps)
+          if (step.requires === 'membership') step.requires = steps.find((s) => s.kind === 'member')!.id
+        return scenario.parse({ name: title, locale, welcome, steps })
+      },
+    }
+  }
+  return [
+    recipe(
+      'crypto-price-alert',
+      t('Crypto Price Alert Bot', 'Bot d’alerte crypto'),
+      t(
+        'Notify subscribers when Bitcoin crosses a price in USD. Repeated quotes above the threshold stay silent.',
+        'Prévenez vos abonnés quand le bitcoin franchit un seuil en dollars. Les cours suivants au-dessus du seuil restent silencieux.',
+      ),
+      t(
+        'Send /start and trigger BTC twice. Only one alert arrives.',
+        'Envoyez /start et déclenchez BTC deux fois. Une seule alerte arrive.',
+      ),
+      t(
+        'Choose a symbol and threshold. The live runner reads USD quotes from CoinGecko. It has no trading permissions.',
+        'Choisissez un symbole et un seuil. Le moteur lit les cours USD sur CoinGecko sans passer d’ordres.',
+      ),
+      t(
+        'Tracking the market in USD. Send /stop to unsubscribe.',
+        'Suivi des cours en USD activé. Envoyez /stop pour vous désabonner.',
+      ),
+      [
+        'crypto',
+        {
+          key: 'BTC',
+          amount: 70000,
+          below: false,
+          text: t(
+            '{key} crossed your threshold at ${value}.',
+            '{key} a franchi votre seuil à {value} $.',
+          ),
+        },
+      ],
+      [
+        'reply',
+        {
+          key: '/help',
+          text: t(
+            'One alert per crossing. Use /stop to pause and /start to subscribe again.',
+            'Une alerte par franchissement. /stop met en pause et /start réactive le suivi.',
+          ),
+        },
+      ],
+    ),
+    recipe(
+      'ai-customer-support',
+      t('AI Customer Support Bot', 'Bot de support client IA'),
+      t(
+        'Answer routine questions and let customers open a ticket for a human when an issue needs investigation.',
+        'Répondez aux questions courantes et laissez les clients ouvrir un ticket pour votre équipe.',
+      ),
+      t(
+        'Ask a question, then send /ticket Missing parcel.',
+        'Posez une question, puis envoyez /ticket Colis manquant.',
+      ),
+      t(
+        'Add store policies to the assistant instructions and configure your own AI provider. Review tickets in local records.',
+        'Ajoutez vos conditions aux instructions IA et configurez votre fournisseur. Consultez les tickets dans les données locales.',
+      ),
+      t(
+        'How can we help? Type a question or /ticket followed by a short description. Never share passwords.',
+        'Comment vous aider ? Posez une question ou envoyez /ticket suivi du problème. Ne partagez aucun mot de passe.',
+      ),
+      [
+        'assistant',
+        {
+          text: t(
+            'You support a shop. Orders typically ship within two working days. For order-specific requests or anything unclear, suggest /ticket followed by a description. Never request credentials or promise a refund.',
+            'Vous aidez les clients d’une boutique. Expédition habituelle sous deux jours ouvrés. En cas de doute ou pour une commande précise, proposez /ticket suivi du problème. Ne demandez aucun identifiant et ne promettez aucun remboursement.',
+          ),
+        },
+      ],
+      [
+        'support',
+        {
+          key: '/ticket',
+          text: t(
+            'Your request was recorded for review.',
+            'Votre demande a été enregistrée pour examen.',
+          ),
+        },
+      ],
+    ),
+    recipe(
+      'lead-generation',
+      t('Lead Generation Bot', 'Bot de collecte de prospects'),
+      t(
+        'Collect project briefs from interested clients with an explicit contact command and an editable privacy notice.',
+        'Recueillez les besoins de vos prospects via une commande de contact et une notice de confidentialité personnalisable.',
+      ),
+      t(
+        'Send /privacy, then /contact Portfolio redesign.',
+        'Envoyez /privacy puis /contact Refonte de portfolio.',
+      ),
+      t(
+        'Adapt the notice, retention period and reply process to your business. Review submitted briefs locally.',
+        'Adaptez la notice, la durée de conservation et le suivi à votre activité. Consultez les demandes en local.',
+      ),
+      t(
+        'Looking for a quote? Read /privacy, then send /contact with your project and preferred contact method.',
+        'Besoin d’un devis ? Lisez /privacy puis envoyez /contact avec le projet et votre moyen de contact préféré.',
+      ),
+      [
+        'lead',
+        {
+          key: '/contact',
+          questions: [
+            t('What do you need?', 'Quel est votre projet ?'),
+            t('Timeline? | This month | Later', 'Délai ? | Ce mois | Plus tard'),
+            t('How should we contact you?', 'Comment vous contacter ?'),
+          ],
+          text: t('Thanks, your brief has been saved.', 'Merci, votre demande a été enregistrée.'),
+        },
+      ],
+      [
+        'reply',
+        {
+          key: '/privacy',
+          text: t(
+            'Your message and chat ID are saved for follow-up. Send only the details needed for a quote.',
+            'Votre message et votre identifiant de discussion sont enregistrés pour le suivi du devis. Limitez les informations au nécessaire.',
+          ),
+        },
+      ],
+    ),
+    recipe(
+      'paid-telegram-community',
+      t('Paid Telegram Community Bot', 'Bot de communauté Telegram payante'),
+      t(
+        'Sell a 30-day pass with Telegram Stars. Unlock a members-only resource and restrict it again when the pass expires.',
+        'Vendez un accès de 30 jours en Telegram Stars. Réservez une ressource aux membres pendant la durée du pass.',
+      ),
+      t(
+        'Try /vault, pay with the simulated /premium invoice, retry /vault and expire the pass.',
+        'Essayez /vault, simulez le paiement de /premium, réessayez /vault et faites expirer le pass.',
+      ),
+      t(
+        'Set a Stars amount, edit the members-only reply and configure PAYMENT_SUPPORT before going live. This example gates a bot command.',
+        'Définissez le montant en Stars, le contenu réservé et PAYMENT_SUPPORT avant le lancement. Ce modèle protège une commande du bot.',
+      ),
+      t(
+        'Subscribe with /premium for access to /vault. Renews automatically every 30 days until cancelled.',
+        'Abonnez-vous avec /premium pour accéder à /vault. Renouvellement automatique tous les 30 jours jusqu’à résiliation.',
+      ),
+      [
+        'member',
+        {
+          key: '/premium',
+          amount: 125,
+          text: t('Pass activated. Send /vault.', 'Pass activé. Envoyez /vault.'),
+        },
+      ],
+      [
+        'reply',
+        {
+          key: '/vault',
+          requires: 'membership',
+          text: t(
+            'Member workshop · Friday at 16:00 UTC. Bring your first prototype.',
+            'Atelier membre · Vendredi à 16 h UTC. Apportez votre premier prototype.',
+          ),
+        },
+      ],
+    ),
+    recipe(
+      'appointment-booking',
+      t('Appointment Booking Bot', 'Bot de prise de rendez-vous'),
+      t(
+        'Accept a time slot by command. The first request reserves it and repeated requests for the same text are declined.',
+        'Enregistrez un créneau par commande. Une première demande le réserve et les demandes identiques sont refusées.',
+      ),
+      t(
+        'Send /book MON-10 twice to check duplicate protection.',
+        'Envoyez /book LUN-10 deux fois pour vérifier le contrôle des doublons.',
+      ),
+      t(
+        'Publish your slot codes and time zone. Only the listed codes are accepted. Duplicate requests are rejected. There is no calendar sync.',
+        'Publiez les codes de créneau et le fuseau horaire. Seuls les codes proposés sont acceptés, sans doublons ni synchronisation externe.',
+      ),
+      t(
+        'Book a consultation. See /slots, then send /book and your slot code.',
+        'Réservez un entretien. Consultez /slots puis envoyez /book et le code du créneau.',
+      ),
+      [
+        'booking',
+        {
+          key: '/book',
+          questions: [
+            t('Choose a UTC slot | MON-10 | TUE-14', 'Choisissez un créneau UTC | LUN-10 | MAR-14'),
+          ],
+          text: t('Reservation saved for {text}.', 'Réservation enregistrée pour {text}.'),
+        },
+      ],
+      [
+        'reply',
+        {
+          key: '/slots',
+          text: t(
+            'Example slots in UTC · MON-10, TUE-14. Send /book MON-10.',
+            'Exemples en UTC · LUN-10, MAR-14. Envoyez /book LUN-10.',
+          ),
+        },
+      ],
+    ),
+    recipe(
+      'ecommerce-stock-alert',
+      t('E-commerce Stock Alert Bot', 'Bot d’alerte de stock e-commerce'),
+      t(
+        'Send a restock notice when a product becomes available again. Keep buyers informed without repeating the same alert.',
+        'Prévenez les acheteurs dès le retour en stock d’un produit et évitez les alertes répétées.',
+      ),
+      t(
+        'Send /start, trigger desk_01 and open /store.',
+        'Envoyez /start, déclenchez desk_01 puis ouvrez /store.',
+      ),
+      t(
+        'Set source in CONNECTORS_JSON to an HTTPS endpoint returning {"desk_01":3}. Replace the store URL and product key.',
+        'Renseignez source dans CONNECTORS_JSON avec une URL HTTPS qui renvoie {"desk_01":3}. Remplacez le lien boutique et la référence.',
+      ),
+      t(
+        'You will hear when the desk is back in stock. /stop to unsubscribe.',
+        'Vous serez prévenu au retour du bureau en stock. /stop pour vous désabonner.',
+      ),
+      [
+        'stock',
+        {
+          key: 'desk_01',
+          amount: 0,
+          below: false,
+          text: t(
+            'Back in stock · {value} available. See /store.',
+            'De retour en stock · {value} disponibles. Voir /store.',
+          ),
+        },
+      ],
+      ['reply', { key: '/store', text: 'https://example.com/desk' }],
+    ),
+    recipe(
+      'rss-news',
+      t('RSS / News Bot', 'Bot RSS et actualités'),
+      t(
+        'Forward the latest item from an RSS or Atom feed to subscribers. Skip successive polls of the same headline and link.',
+        'Transmettez le dernier article d’un flux RSS ou Atom aux abonnés. Ignorez les relevés consécutifs du même article.',
+      ),
+      t(
+        'Send /start and trigger the sample article. Try it again to check deduplication.',
+        'Envoyez /start puis déclenchez deux fois l’article de démonstration pour tester le dédoublonnage.',
+      ),
+      t(
+        'Set rss in CONNECTORS_JSON to the public HTTPS feed URL. Check your rights to redistribute its content.',
+        'Renseignez rss dans CONNECTORS_JSON avec l’URL HTTPS publique du flux. Vérifiez vos droits de rediffusion.',
+      ),
+      t(
+        'News updates enabled. Send /stop to unsubscribe.',
+        'Actualités activées. Envoyez /stop pour vous désabonner.',
+      ),
+      ['rss', { key: 'feed', text: t('Just published · {text}', 'À lire · {text}') }],
+    ),
+    recipe(
+      'product-price-tracker',
+      t('Product Price Tracker', 'Suivi de prix produit'),
+      t(
+        'Watch an item for a price drop. Alert followers when it first goes below their target.',
+        'Surveillez une baisse de prix et avertissez vos abonnés au passage sous le prix cible.',
+      ),
+      t(
+        'Send /start and trigger camera to see the price drop.',
+        'Envoyez /start et déclenchez camera pour simuler la baisse.',
+      ),
+      t(
+        'Set source in CONNECTORS_JSON to an HTTPS endpoint returning {"camera":89}. Keep the threshold and source in the same currency.',
+        'Définissez source dans CONNECTORS_JSON avec une URL HTTPS qui renvoie {"camera":89}. Utilisez la même devise pour le seuil et la source.',
+      ),
+      t(
+        'Price tracking enabled. Send /stop to unsubscribe.',
+        'Suivi des prix activé. Envoyez /stop pour vous désabonner.',
+      ),
+      [
+        'price',
+        {
+          key: 'camera',
+          amount: 99,
+          below: true,
+          text: t(
+            'Price drop · {key} now costs €{value}.',
+            'Baisse de prix · {key} coûte désormais {value} €.',
+          ),
+        },
+      ],
+    ),
+    recipe(
+      'affiliate-marketing',
+      t('Affiliate Marketing Bot', 'Bot de marketing affilié'),
+      t(
+        'Share a disclosed partner offer and give members a personal referral link to invite other buyers.',
+        'Partagez une offre partenaire avec mention d’affiliation et donnez à chaque membre un lien de parrainage.',
+      ),
+      t(
+        'Send /deal and /invite to preview both links.',
+        'Envoyez /deal puis /invite pour tester les deux liens.',
+      ),
+      t(
+        'Replace the example URL with your approved affiliate link. The runner records bot referrals. Your partner tracks transactions.',
+        'Remplacez l’URL d’exemple par votre lien affilié. Le moteur enregistre les parrainages du bot. Votre partenaire suit les transactions.',
+      ),
+      t(
+        'Explore /deal or send /invite to share this bot.',
+        'Découvrez /deal ou envoyez /invite pour partager le bot.',
+      ),
+      [
+        'deal',
+        {
+          key: '/deal',
+          text: t(
+            'Affiliate link · We may earn a commission on purchases. https://example.com/offer',
+            'Lien affilié · Vos achats peuvent nous rapporter une commission. https://example.com/offer',
+          ),
+        },
+      ],
+      ['referral', { key: '/invite', text: t('Invite a friend · {link}', 'Invitez un ami · {link}') }],
+    ),
+    recipe(
+      'ai-faq',
+      t('AI FAQ Bot', 'Bot FAQ avec IA'),
+      t(
+        'Combine fixed answers for common questions with a conversational assistant for free-form questions.',
+        'Combinez des réponses fixes aux questions fréquentes avec un assistant pour les demandes en langage naturel.',
+      ),
+      t(
+        'Try /hours, /returns and a free-form question.',
+        'Testez /hours, /returns puis une question libre.',
+      ),
+      t(
+        'Configure an AI key and keep the instructions in sync with your fixed answers. Verify responses before sharing.',
+        'Ajoutez une clé IA et gardez les consignes cohérentes avec vos réponses fixes. Vérifiez les réponses avant diffusion.',
+      ),
+      t(
+        'Ask a question or use /hours and /returns.',
+        'Posez une question ou utilisez /hours et /returns.',
+      ),
+      [
+        'reply',
+        {
+          key: '/hours',
+          text: t('Monday to Friday, 09:00–17:00 UTC.', 'Du lundi au vendredi de 9 h à 17 h UTC.'),
+        },
+      ],
+      [
+        'reply',
+        {
+          key: '/returns',
+          text: t(
+            'Send your order number to the shop by email to request a return.',
+            'Pour un retour, envoyez votre numéro de commande à la boutique par e-mail.',
+          ),
+        },
+      ],
+      [
+        'assistant',
+        {
+          text: t(
+            'Answer only from these facts. Opening hours are Mon–Fri 09:00–17:00 UTC. Returns start by emailing the shop an order number. For other questions say you do not know.',
+            'Utilisez uniquement ces informations. Ouvert du lundi au vendredi de 9 h à 17 h UTC. Pour un retour, envoyez le numéro de commande à la boutique par e-mail. Sinon indiquez que vous ne savez pas.',
+          ),
+        },
+      ],
+    ),
+  ]
+}

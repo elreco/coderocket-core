@@ -28,6 +28,7 @@ export function reply(res: ServerResponse, data: unknown, status = 200) {
   res.end(JSON.stringify(data))
 }
 export function fail(res: ServerResponse, e: unknown) {
+  if(e instanceof Error && e.message==='unsupported')return reply(res,{error:'unsupported'},422)
   if (e instanceof Problem) reply(res, { error: e.message }, e.status)
   else if (e instanceof z.ZodError) reply(res, { error: 'validation' }, 400)
   else reply(res, { error: 'unavailable' }, 500)

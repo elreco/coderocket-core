@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { localBuild, scenario } from '../engine'
 import { Store } from '../lib/store'
 import { Runtime } from '../lib/runtime'
+import { containsCredential } from '../lib/credentials'
 import { archive } from '../lib/archive'
 import { localAI, community, tokenFor } from '../lib/extensions'
 import { ensure, Problem } from '../lib/base'
@@ -33,6 +34,8 @@ function info(id: string) {
 }
 async function actions(raw: unknown) {
   const x = z.record(z.string(), z.unknown()).parse(raw)
+  if (['generate', 'create', 'save'].includes(String(x.action)))
+    ensure(!containsCredential([x.prompt, x.flow]), 'credential')
   switch (x.action) {
     case 'list':
       return { bots: store.list(), templates, plugins, providers: localAI.providers() }
@@ -116,9 +119,16 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     })
     return res.end(zip)
   }
-  const file = ['/', '/fr', '/fr/'].includes(path) ? 'index.html' : path.slice(1)
+  const file =
+    path === '/demo'
+      ? 'lab/en.html'
+      : path === '/fr/demo'
+        ? 'lab/fr.html'
+        : ['/', '/fr', '/fr/'].includes(path)
+          ? 'index.html'
+          : path.slice(1)
   const mime = contentTypes[extname(file)]
-  ensure(/^(?:brands\/)?[\w.-]+$/.test(file) && mime, 'not_found', 404)
+  ensure(/^(?:(?:brands|lab)\/)?[\w.-]+$/.test(file) && mime, 'not_found', 404)
   const bytes = await readFile('dist/' + file).catch(() => {
     throw new Problem('not_found', 404)
   })

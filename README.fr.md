@@ -1,6 +1,18 @@
+![CodeRocket Core, création visuelle ou assistée par IA](docs/cover.png)
+
 [Site](https://coderocket.app/fr/core) · [English](README.md) · [Connecteurs](docs/connectors.md) · [Vérifications](docs/verification.md)
 
 # CodeRocket Core · Créer et auto-héberger un bot Telegram
+
+**Créez des bots Telegram visuellement ou avec l’IA. Testez en local. Exportez le code source. Déployez où vous voulez.**
+
+[**Essayer sans inscription**](https://coderocket.app/fr/demo) · [Installer avec Docker](#démarrage-avec-docker) · [Feuille de route](ROADMAP.md) · [Versions](CHANGELOG.md)
+
+La démo fonctionne dans l’onglet sans jeton ni clé. Elle simule les services externes à partir de règles locales. Exportez votre ZIP avant de partir, puis importez son fichier `bot.json` dans le studio pour poursuivre.
+
+**Préversion publique v0.2.0-beta.1** · Seul le moteur dispose de la licence MIT. Vérifiez la [couverture du Studio et du runner](docs/licensing.md) avant de livrer le code à un client.
+
+[![Démo du simulateur, modification du seuil puis export](docs/demo.gif)](https://coderocket.app/fr/demo)
 
 Créez un bot avec des blocs visuels ou votre propre clé IA, simulez une conversation et exportez un projet TypeScript indépendant. Aucun compte CodeRocket, abonnement ni quota commercial. Les éventuels frais de fournisseur et d’hébergement restent à votre charge.
 
@@ -24,6 +36,29 @@ Ouvrez [le studio local en français](http://127.0.0.1:3218/fr). La construction
 3. Dans **Exécuter**, choisissez **Lancer localement**. Envoyez `/start`, puis deux prix de 71 000 et 72 000. Consultez **Journaux**. La notification correspond au premier franchissement.
 4. Cliquez sur **Exporter le code** et décompressez l’archive ailleurs. Le [guide d’export](export/README.md) explique comment relancer le bot seul avec Docker ou Node.
 
+## Dix modèles de bots Telegram
+
+Choisissez **Cas d’usage** dans la bibliothèque du studio. Le [bac à sable local](http://127.0.0.1:3218/fr/demo) permet d’essayer un projet sans écriture en base.
+
+| Modèle | Fonctionnement |
+| --- | --- |
+| [Alertes crypto](https://coderocket.app/fr/templates/crypto-price-alert) | Une alerte par franchissement |
+| [Support client IA](https://coderocket.app/fr/templates/ai-customer-support) | Réponses IA et tickets |
+| [Collecte de prospects](https://coderocket.app/fr/templates/lead-generation) | Projet et délai en plusieurs étapes |
+| [Communauté payante](https://coderocket.app/fr/templates/paid-telegram-community) | Pass Stars récurrent et commandes réservées |
+| [Rendez-vous](https://coderocket.app/fr/templates/appointment-booking) | Créneaux validés sans doublon |
+| [Alertes de stock](https://coderocket.app/fr/templates/ecommerce-stock-alert) | Retour en stock depuis un flux JSON |
+| [Actualités RSS](https://coderocket.app/fr/templates/rss-news) | Dernier article RSS ou Atom |
+| [Suivi de prix](https://coderocket.app/fr/templates/product-price-tracker) | Alerte sous un prix cible |
+| [Affiliation](https://coderocket.app/fr/templates/affiliate-marketing) | Offre affiliée et parrainage |
+| [FAQ avec IA](https://coderocket.app/fr/templates/ai-faq) | Commandes fixes et assistant IA |
+
+### Personnaliser une conversation
+
+Dans un bloc de collecte, de support ou de transfert, cliquez sur **Ajouter une question**. Écrivez `Votre projet ? | Site | Automatisation` pour imposer un choix, puis ajoutez `Quel est votre délai ?`. Envoyez la commande au bot, répondez en plusieurs messages ou annulez avec `/cancel`. Les réponses complètes sont enregistrées ou envoyées au connecteur configuré. Un bloc de réservation vérifie un seul créneau sans synchroniser d’agenda externe.
+
+Les règles locales reconnaissent certaines formulations. Avec votre clé IA, le modèle assemble des blocs validés. Chaque scénario accepte jusqu’à 24 blocs et chaque conversation guidée jusqu’à huit questions. Pour d’autres comportements, adaptez les [connecteurs](docs/connectors.md), les [plugins](plugins/uppercase.json) ou le code exporté. N’insérez jamais un secret dans le texte d’un bloc.
+
 ## Passer sur Telegram
 
 Copiez [.env.example](.env.example) dans `.env`. Renseignez `TELEGRAM_TOKEN` avec le jeton d’un bot dédié obtenu auprès de [BotFather](https://t.me/BotFather). Arrêtez tout autre processus utilisant le jeton. Retirez un webhook existant uniquement après avoir vérifié son propriétaire.
@@ -31,5 +66,9 @@ Copiez [.env.example](.env.example) dans `.env`. Renseignez `TELEGRAM_TOKEN` ave
 Lancez `docker compose up -d --force-recreate`, puis **Exécuter → Lancer sur Telegram**. Envoyez `/start` en privé. Configurez `PAYMENT_SUPPORT` pour les ventes en Stars. Pour l’IA, ajoutez `OPENAI_API_KEY` ou `ANTHROPIC_API_KEY` et sélectionnez le fournisseur dans le studio. Les contenus envoyés à ces fournisseurs quittent votre machine.
 
 Le studio local est prévu pour un seul opérateur. Conservez le port sur `127.0.0.1`. Le volume SQLite persiste après redémarrage. Sauvegardez le dossier des données à l’arrêt. Ne partagez jamais de jeton ou de données personnelles dans une contribution.
+
+## Maintenir et contribuer
+
+Lancez `docker compose logs --tail=80 core` pour lire les diagnostics. `docker compose stop` préserve les données, puis `docker compose start` reprend le service. Consultez le [guide de sécurité et de restauration](SECURITY.md), la [recette hors ligne](docs/verification.md) et le [guide de contribution](CONTRIBUTING.md). [CodeRocket Cloud](https://coderocket.app/fr) propose en option l’hébergement géré et l’IA intégrée.
 
 Le [moteur](engine/LICENSE) reste sous licence MIT. Aucune licence globale n’a été adoptée pour Core.

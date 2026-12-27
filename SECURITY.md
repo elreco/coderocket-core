@@ -2,6 +2,12 @@
 
 Core is for **one trusted operator**. It has no login or multi-tenant boundary. Keep the port bound to loopback. A local user or process with access to the studio can manage bots and trigger real spending. Do not expose the studio through a public reverse proxy. Use separate deployments for different operators.
 
+## Browser demo
+
+The playground runs in memory and loads local static assets. It uses a restrictive Content Security Policy with outbound connections disabled. It cannot run custom scripts, contact model providers, issue an invoice or send Telegram messages. Exported files contain the entire scenario, including members-only replies. Inspect them before sharing. Credential detection covers common patterns only.
+
+Guided forms keep partial answers per private chat and check a 15-minute inactivity timeout on the next answer. Cancelling or starting another command resets the pending form. A timeout does not erase historical data or backups. Review local retention and avoid asking for sensitive information.
+
 ## Report privately
 
 Use [GitHub private vulnerability reporting](https://github.com/elreco/coderocket-core/security/advisories/new). Never include a real Telegram token, API key, invoice, sender identifier or full database in an issue. Include the revision, component, impact and a minimal safe reproduction.

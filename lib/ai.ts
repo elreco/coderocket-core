@@ -1,6 +1,8 @@
+import { containsCredential } from './credentials'
 import { ensure, Problem } from './base'
 import {
   catalog,
+  needsExternalAction,
   connectors,
   block,
   kinds,
@@ -15,6 +17,7 @@ function closed(properties: Record<string, unknown>) {
 }
 const str = { type: 'string' }
 const workflowSchema = closed({
+  unsupported: { type: 'boolean' },
   name: str,
   locale: { ...str, enum: ['en', 'fr'] },
   welcome: str,
@@ -29,6 +32,7 @@ const workflowSchema = closed({
       below: { type: 'boolean' },
       connector: { ...str, enum: connectors },
       requires: str,
+      questions: { type: 'array', items: str },
     }),
   },
 })
@@ -48,6 +52,7 @@ export function createAI({ openAIEnabled, openAIModel, reserveOpenAI }: Policy) 
     'Local',
   ]
   async function ai(system: string, input: string, provider = providers()[0], structured = false) {
+    ensure(!containsCredential([system, input]), 'credential')
     ensure(providers().includes(provider) && provider !== 'Local', 'ai', 503)
     const oa = provider === 'OpenAI'
     const model = oa ? openAIModel() : process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5'
@@ -137,11 +142,12 @@ export function createAI({ openAIEnabled, openAIModel, reserveOpenAI }: Policy) 
     return text as string
   }
   async function generate(p: string, l: Locale, provider: string, previous?: Flow) {
+    ensure(!needsExternalAction(p), 'unsupported', 422)
     ensure(!previous?.steps.some((s) => s.kind === 'script'), 'script')
     const system =
       'Design Telegram automation as JSON only. Respond in ' +
       l +
-      '. Use only the following block kinds and fields. No scripts or credentials. Keep existing step IDs and paid access rules. Give new steps unique short IDs. For paid alerts, add a member step and reference that membership id in the alerts requires field. Use requires="" for public features. Never gate member, channel, shop or moderate. Never include paid content in welcome. Key is command, symbol, UTC HH:MM, quiz answer or event key. Amount is threshold or Stars. Replace {value}, {key}, {text}, {link} at runtime. Shape: {name,locale,welcome,steps:[]}. Supported blocks: ' +
+      '. Use only the following block kinds and fields. No scripts or credentials. Keep existing step IDs and paid access rules. Give new steps unique short IDs. For paid alerts, add a member step and reference that membership id in the alerts requires field. Use requires="" for public features. Never gate member, channel, shop or moderate. Never include paid content in welcome. Key is command, symbol, UTC HH:MM, quiz answer or event key. Amount is threshold or Stars. Replace {value}, {key}, {text}, {link} at runtime. If the requested behavior cannot be implemented with these blocks or integrations, return unsupported=true and no steps. Never claim execution with a canned reply. Otherwise unsupported=false. Use questions=[] unless gathering multiple answers via a slash command on lead, support or forward. Use up to 8 questions of 240 characters each. Use "Question | A | B" to validate choices. A booking can ask one question for a slot. No external calendar sync. Shape: {unsupported,name,locale,welcome,steps:[]}. Supported blocks: ' +
       JSON.stringify(
         kinds
           .filter((k) => k !== 'script')
@@ -151,6 +157,8 @@ export function createAI({ openAIEnabled, openAIModel, reserveOpenAI }: Policy) 
     const raw = await ai(system, JSON.stringify({ previous, prompt: p }), provider, true)
     try {
       const obj = JSON.parse(raw.replace(/^```(json)?|```$/gi, ''))
+      ensure(!obj.unsupported, 'unsupported', 422)
+      delete obj.unsupported
       const ids = new Map<string, string>()
       for (const s of obj.steps as Step[]) {
         ensure(typeof s.id === 'string' && s.id.length > 0 && !ids.has(s.id), 'generation')
@@ -163,6 +171,7 @@ export function createAI({ openAIEnabled, openAIModel, reserveOpenAI }: Policy) 
         ensure(!s.requires || requires, 'generation')
         const step = { ...s, id: ids.get(s.id)!, requires }
         if (!requires) delete step.requires
+        if (step.questions?.length === 0) delete step.questions
         return step
       })
       for (const step of previous?.steps ?? []) {
@@ -172,9 +181,11 @@ export function createAI({ openAIEnabled, openAIModel, reserveOpenAI }: Policy) 
             'generation',
           )
       }
+      ensure(!containsCredential(obj), 'credential')
       ensure(!obj.steps.some((s: Step) => s.kind === 'script'), 'ai')
       return scenario.parse({ ...obj, locale: l })
-    } catch {
+    } catch (e) {
+      if (e instanceof Problem && ['unsupported', 'credential'].includes(e.message)) throw e
       throw new Problem('generation', 422)
     }
   }

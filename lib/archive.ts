@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { strToU8, zipSync } from 'fflate'
 import { scenario, type Flow } from '../engine'
 import type { Plugins } from './extensions'
+import { containsCredential } from './credentials'
 import { ensure } from './base'
 
 // Only these audited files may cross the export boundary. Never traverse user directories.
@@ -11,6 +12,7 @@ const files = [
   'engine/catalog.ts',
   'engine/index.ts',
   'lib/base.ts',
+  'lib/credentials.ts',
   'lib/ai.ts',
   'lib/connect.ts',
   'lib/extensions.ts',
@@ -19,14 +21,13 @@ const files = [
   'lib/http.ts',
   'lib/runtime.ts',
   'lib/runner.ts',
-  '.env.example',
   'export/README.md',
   'export/Dockerfile',
   'export/.dockerignore',
   'export/.gitignore',
 ]
-export async function archive(draft: Flow, root: string, plugins?: Plugins) {
-  const flow = scenario.parse(draft)
+const json = (data: unknown) => strToU8(JSON.stringify(data, null, 2) + '\n')
+export async function runnerKit(root: string) {
   const out: Record<string, Uint8Array> = {}
   for (const file of files)
     out[file.replace(/^export\//, '')] = new Uint8Array(await readFile(join(root, file)))
@@ -34,7 +35,17 @@ export async function archive(draft: Flow, root: string, plugins?: Plugins) {
   delete lock.packages[''].devDependencies
   for (const [path, item] of Object.entries<any>(lock.packages)) if (item.dev) delete lock.packages[path]
   lock.name = lock.packages[''].name = 'my-telegram-bot'
-  const json = (data: unknown) => strToU8(JSON.stringify(data, null, 2) + '\n')
+  // Never ship local values, even if an operator edited the example in place.
+  const example = await readFile(join(root, '.env.example'), 'utf8')
+  out['.env.example'] = strToU8(
+    example
+      .split(/\r?\n/)
+      .flatMap((line) => {
+        const key = /^([A-Z][A-Z_0-9]*)=/.exec(line)?.[1]
+        return key && key !== 'CORE_PORT' ? [key + '=' + (key.endsWith('_JSON') ? '{}' : '')] : []
+      })
+      .join('\n') + '\n',
+  )
   out['package.json'] = json({
     ...lock.packages[''],
     private: true,
@@ -46,9 +57,16 @@ export async function archive(draft: Flow, root: string, plugins?: Plugins) {
     },
   })
   out['package-lock.json'] = json(lock)
-  out['bot.json'] = json(flow)
   out['plugins/.keep'] = strToU8('')
+  return out
+}
+export async function archive(draft: Flow, root: string, plugins?: Plugins) {
+  const flow = scenario.parse(draft)
+  ensure(!containsCredential(flow), 'credential')
+  const out = await runnerKit(root)
+  out['bot.json'] = json(flow)
   for (const p of plugins?.referenced(flow) ?? []) {
+    ensure(!containsCredential(p), 'credential')
     ensure(/^[a-z][a-z0-9-]{0,40}$/.test(p.name), 'plugin')
     out['plugins/' + p.name + '.json'] = json(p)
   }

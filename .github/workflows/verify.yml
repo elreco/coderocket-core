@@ -3,6 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,5 +30,6 @@ jobs:
         run: |
           npm ci --no-fund --no-audit
           npm run browser
+          DEMO_DOCKER=1 npm run demo
       - if: always()
         run: docker compose -p core-review down

@@ -1,6 +1,6 @@
 {
   "name": "coderocket-core",
-  "version": "0.1.0",
+  "version": "0.2.0-beta.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,7 +8,8 @@
   },
   "scripts": {
     "browser": "node tests/browser.mjs",
-    "build": "node web/build.mjs",
+    "demo": "node tests/demo.mjs",
+    "build": "node web/build.mjs && node --import tsx web/demo-build.mjs",
     "start": "tsx --env-file-if-exists=.env web/server.ts",
     "check": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",

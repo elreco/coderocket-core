@@ -6,7 +6,7 @@ Use Docker, Compose and Node.js 22.16+ from a clean checkout. No credentials, ac
 node tests/isolated.mjs
 ```
 
-The script builds from this directory. The base image and public npm dependencies may require internet during installation. Type checking, bundling and the six unit and integration tests run with the build network disabled. The script starts a fresh container with `--network none`, verifies that all its interfaces are loopback and checks the real local HTTP endpoints. No source or storage from a running studio is mounted. It exports a ZIP, extracts it into an empty directory and removes the studio container before building the runner. Both processes run with real SQLite. The isolation test uses generated container names and cleans up its own resources.
+The script builds from this directory. The base image and public npm dependencies may require internet during installation. Type checking, bundling and the unit and integration tests run with the build network disabled. The script starts a fresh container with `--network none`, verifies that all its interfaces are loopback and checks the real local HTTP endpoints. No source or storage from a running studio is mounted. It exports a ZIP, extracts it into an empty directory and removes the studio container before building the runner. Both processes run with real SQLite. The isolation test uses generated container names and cleans up its own resources.
 
 | Case | Expected and observed |
 | --- | --- |
@@ -32,10 +32,15 @@ For Chrome, use a disposable Compose project with an empty environment. The brow
 ```sh
 CORE_PORT=33218 docker compose -p core-review up --build -d --wait
 npm run browser
+DEMO_DOCKER=1 npm run demo
 docker compose -p core-review down
 ```
 
 The test visits the English and French studio at 1440 and 390 CSS pixels. It selects a template, changes the alert direction by keyboard, checks focus restoration, switches back by pointer, triggers two simulator events, checks a single notification, edits the threshold in chat, saves, restores, exports, runs locally and pauses. The browser blocks and records requests to any other origin. No external traffic is expected. Screenshots go to the system temporary directory or `CORE_SCREENSHOTS`.
+
+## Browser export isolation
+
+The demo test covers both languages at 390 and 1440 pixels. It rejects application API requests, checks a second tab, a simulated payment and expiry, verifies undo and redo, blocks a synthetic credential and inspects the ZIP. With `DEMO_DOCKER=1` it builds the actual downloaded English archive from an empty temporary directory and runs it without network access. The observed message counts for `/start`, 71000, 72000, 69000 and 74000 are **1, 1, 0, 0, 1**. The first message is the welcome. Only fresh crossings alert.
 
 ## Test boundaries
 

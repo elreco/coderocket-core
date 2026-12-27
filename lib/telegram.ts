@@ -35,7 +35,13 @@ export async function invoice(token: string, chat: string, s: Step, flow: Flow) 
   })
   await tg(token, 'sendMessage', {
     chat_id: chat,
-    text: title,
+    text:
+      s.kind === 'member'
+        ? title +
+          (flow.locale === 'fr'
+            ? ' · Abonnement renouvelé tous les 30 jours'
+            : ' · Subscription renews every 30 days')
+        : title,
     reply_markup: { inline_keyboard: [[{ text: s.amount + ' ⭐', url }]] },
   })
 }
