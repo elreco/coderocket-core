@@ -8,10 +8,10 @@ import { unzipSync } from 'fflate'
 import { archive } from '../lib/archive.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const names = ['luna-pizza', 'briefbot']
+const names = ['luna-pizza', 'briefbot', 'one-van']
 const requested = process.argv.slice(2)
 if (requested.length > 1 || (requested.length && !names.includes(requested[0]))) {
-  console.error('Usage: node --import tsx examples/try.mjs [luna-pizza|briefbot]')
+  console.error('Usage: node --import tsx examples/try.mjs [luna-pizza|briefbot|one-van]')
   process.exit(1)
 }
 
@@ -39,7 +39,9 @@ for (const name of requested.length ? requested : names) {
       cwd, env, input, encoding: 'utf8', timeout: 60000,
     })
     console.log('\n' + flow.name + ' · local export · sample messages only')
-    if (name === 'luna-pizza') {
+    if (name === 'one-van') {
+      process.stdout.write(run(['--import', 'tsx', join(sample, 'replay.mjs')]))
+    } else if (name === 'luna-pizza') {
       // Reuse the same standalone check that works with a ZIP downloaded from Studio.
       process.stdout.write(run([join(sample, 'replay.mjs')]))
     } else {

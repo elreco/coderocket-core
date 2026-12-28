@@ -2,9 +2,11 @@
 
 **Build Telegram bots with AI. Turn them into businesses.**
 
-[**Try the writing bot**](https://coderocket.app/demo?template=ai-saas&utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=github) · [Watch it in Telegram (1:14)](https://youtu.be/UpxLO-lCsmY) · [Run two exports](#run-two-exported-bots) · [Install with Docker](#quick-start) · [22 templates](#telegram-bot-templates) · [Français](README.fr.md)
+[**Try the writing bot**](https://coderocket.app/demo?template=ai-saas&utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=github) · [Watch it in Telegram (1:14)](https://youtu.be/UpxLO-lCsmY) · [Run three exports](#run-three-exported-bots) · [Install with Docker](#quick-start) · [22 templates](#telegram-bot-templates) · [Français](README.fr.md)
 
 Build a bot visually or with your own AI key, test it locally and export a standalone TypeScript project. Keep it free, sell access or offer extra replies through Telegram Stars. Core runs without a CodeRocket account or subscription.
+
+**[Try a booking in Telegram](https://t.me/CodeRocketManagerBot?start=demo_en)** · Book a haircut at a fictional salon, move it, then open the template to build your own bot. No CodeRocket account needed.
 
 [![DraftPilot in the Telegram simulator. Two free edits each day, then 20 more for 100 Stars. Open the editable demo.](docs/draftpilot.png)](https://coderocket.app/demo?template=ai-saas&utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=github)
 
@@ -17,9 +19,11 @@ Build a bot visually or with your own AI key, test it locally and export a stand
 
 The browser demo works without a login, token or API key. It simulates AI replies and payments. [The live Telegram recording](https://youtu.be/UpxLO-lCsmY?t=34) shows real replies and stops before payment. [How credits work](docs/monetization.md)
 
-## Run two exported bots
+<a id="run-two-exported-bots"></a>
 
-Does a customer’s order survive a restart? Can a client book a call without the editor running? With Node.js 22.16+ and npm, try both in a fresh checkout.
+## Run three exported bots
+
+Try a pickup order, a quote request and two customers booking the same van. Run all three from a fresh checkout with Node.js 22.16+ and npm.
 
 ```sh
 git clone --depth 1 https://github.com/elreco/coderocket-core.git
@@ -28,11 +32,12 @@ npm ci --ignore-scripts --no-fund --no-audit
 node --import tsx examples/try.mjs
 ```
 
-The [script](examples/try.mjs) exports [Luna Pizza](examples/luna-pizza/) and [BriefBot](examples/briefbot/), then runs the exported TypeScript with the dependencies you just installed. It uses sample messages and temporary SQLite databases. After installation, the test works offline without Docker, tokens, a live shop or a calendar.
+The [script](examples/try.mjs) exports [Luna Pizza](examples/luna-pizza/), [BriefBot](examples/briefbot/) and [One Van Detailing](examples/one-van/), then runs the exported TypeScript with the dependencies you just installed. It uses sample messages and temporary SQLite databases. After installation, the test works offline without Docker, tokens, a live shop or a calendar.
 
 ```text
 PASS · exactly one pickup order after a restart · €12.50
 PASS · booking confirmed after 8 messages
+PASS · one van · separate histories · next opening 11:30 · moved · cancelled · 10:00 available again
 ```
 
 Change the price of the 26 cm pizza in [the menu](examples/luna-pizza/luna-pizza.json) and rerun the last command. Prices are in cents. To find the examples again, click **Star** at the top of the repository.

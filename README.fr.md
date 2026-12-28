@@ -2,9 +2,11 @@
 
 **Créez des bots Telegram avec l’IA. Faites-en une activité.**
 
-[**Essayer l’assistant de rédaction**](https://coderocket.app/fr/demo?template=ai-saas&utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=github) · [Voir le bot dans Telegram (1 min 14, en anglais)](https://youtu.be/UpxLO-lCsmY) · [Tester deux exports](#tester-deux-bots-exportés) · [Installer avec Docker](#démarrage-avec-docker) · [22 modèles](#vingt-deux-modèles-de-bots-telegram) · [English](README.md)
+[**Essayer l’assistant de rédaction**](https://coderocket.app/fr/demo?template=ai-saas&utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=github) · [Voir le bot dans Telegram (1 min 14, en anglais)](https://youtu.be/UpxLO-lCsmY) · [Tester trois exports](#tester-trois-bots-exportés) · [Installer avec Docker](#démarrage-avec-docker) · [22 modèles](#vingt-deux-modèles-de-bots-telegram) · [English](README.md)
 
 Créez un bot dans l’éditeur visuel ou avec votre propre clé IA, testez-le en local et exportez un projet TypeScript autonome. Gardez votre bot gratuit, vendez des accès ou proposez des réponses supplémentaires en Telegram Stars. Core fonctionne sans compte CodeRocket ni abonnement.
+
+**[Essayer une réservation dans Telegram](https://t.me/CodeRocketManagerBot?start=demo_fr)** · Réservez une coupe dans un salon fictif, changez l’heure, puis ouvrez le modèle pour créer votre bot. Aucun compte CodeRocket nécessaire.
 
 [![DraftPilot dans le simulateur Telegram. Deux reformulations gratuites par jour, puis 20 de plus pour 100 Stars. Ouvrir la démo modifiable.](docs/draftpilot.png)](https://coderocket.app/fr/demo?template=ai-saas&utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=github)
 
@@ -17,9 +19,11 @@ Créez un bot dans l’éditeur visuel ou avec votre propre clé IA, testez-le e
 
 La démo fonctionne sans inscription, jeton ni clé. Elle simule les réponses IA et les paiements. [La vidéo dans Telegram](https://youtu.be/UpxLO-lCsmY?t=34) montre des réponses réelles et s’arrête avant le paiement. [Comprendre les crédits](docs/monetization.md#français)
 
-## Tester deux bots exportés
+<a id="tester-deux-bots-exportés"></a>
 
-Une commande est-elle conservée après redémarrage ? Un client peut-il réserver un appel une fois l’éditeur fermé ? Avec Node.js 22.16 ou plus récent et npm, testez les deux dans une copie neuve du dépôt.
+## Tester trois bots exportés
+
+Une pizza à emporter, un devis et un planning partagé entre deux clients. Lancez les trois exemples depuis une copie neuve du dépôt avec Node.js 22.16 ou plus récent et npm.
 
 ```sh
 git clone --depth 1 https://github.com/elreco/coderocket-core.git
@@ -28,11 +32,12 @@ npm ci --ignore-scripts --no-fund --no-audit
 node --import tsx examples/try.mjs
 ```
 
-Le [script](examples/try.mjs) exporte [Luna Pizza](examples/luna-pizza/) et [BriefBot](examples/briefbot/), puis exécute leur code TypeScript avec les dépendances installées. Il utilise des messages fictifs et des bases SQLite temporaires. Après installation, le test fonctionne hors ligne, sans Docker ni jeton. Il ne contacte aucun restaurant ou agenda.
+Le [script](examples/try.mjs) exporte [Luna Pizza](examples/luna-pizza/), [BriefBot](examples/briefbot/) et [One Van Detailing](examples/one-van/), puis exécute leur code TypeScript avec les dépendances installées. Il utilise des messages fictifs et des bases SQLite temporaires. Après installation, le test fonctionne hors ligne, sans Docker ni jeton. Il ne contacte aucun restaurant ou agenda.
 
 ```text
 PASS · exactly one pickup order after a restart · €12.50
 PASS · booking confirmed after 8 messages
+PASS · one van · separate histories · next opening 11:30 · moved · cancelled · 10:00 available again
 ```
 
 Changez le prix de la pizza de 26 cm dans [le menu](examples/luna-pizza/luna-pizza.json) et relancez la dernière commande. Les prix sont exprimés en centimes. Pour retrouver les exemples dans vos favoris GitHub, cliquez sur **Star** en haut du dépôt.

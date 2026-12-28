@@ -1,12 +1,12 @@
 # BriefBot · From a quote request to a booked call
 
-[**Run the example**](../../README.md#run-two-exported-bots) · [CodeRocket Core](https://github.com/elreco/coderocket-core) · [Importable bot](briefbot.json) · [Eight sample messages](messages.ndjson) · [Français](#français)
+[**Run the example**](../../README.md#run-three-exported-bots) · [CodeRocket Core](https://github.com/elreco/coderocket-core) · [Importable bot](briefbot.json) · [Eight sample messages](messages.ndjson) · [Français](#français)
 
 A client asks how much a 30-second trailer will cost. Before you spend half an hour on a call, get the brief, budget and deadline in Telegram. Offer two times and let the client reserve one. The example uses a form, a custom reply and a booking step. You can hand the client a standalone TypeScript project.
 
 ![A real Telegram chat with BriefBot confirming the 15:00 UTC slot for a fictional client](booking.png)
 
-**Try booking the other time.** After [setup](../../README.md#run-two-exported-bots), run `node --import tsx examples/try.mjs briefbot` from the repository root. Change the last [sample message](messages.ndjson) to `Jan 5, 10:00 UTC` and rerun it to see the new confirmation. Star [CodeRocket Core](https://github.com/elreco/coderocket-core) to save this example.
+**Try booking the other time.** After [setup](../../README.md#run-three-exported-bots), run `node --import tsx examples/try.mjs briefbot` from the repository root. Change the last [sample message](messages.ndjson) to `Jan 5, 10:00 UTC` and rerun it to see the new confirmation. Star [CodeRocket Core](https://github.com/elreco/coderocket-core) to save this example.
 
 ## Run it without a Telegram token
 
@@ -35,7 +35,7 @@ The sample dates are fixed text. A reservation records a slot in the bot. It doe
 
 ## Français
 
-**Essayez l’autre créneau.** Après [installation](../../README.fr.md#tester-deux-bots-exportés), lancez `node --import tsx examples/try.mjs briefbot` à la racine du dépôt. Remplacez le texte du dernier [message](messages.ndjson) par `Jan 5, 10:00 UTC`, puis relancez pour vérifier le nouvel horaire. Pour garder l’exemple, cliquez sur **Star** sur [CodeRocket Core](https://github.com/elreco/coderocket-core).
+**Essayez l’autre créneau.** Après [installation](../../README.fr.md#tester-trois-bots-exportés), lancez `node --import tsx examples/try.mjs briefbot` à la racine du dépôt. Remplacez le texte du dernier [message](messages.ndjson) par `Jan 5, 10:00 UTC`, puis relancez pour vérifier le nouvel horaire. Pour garder l’exemple, cliquez sur **Star** sur [CodeRocket Core](https://github.com/elreco/coderocket-core).
 
 Un client demande le prix d’une bande-annonce de 30 secondes. BriefBot recueille sa demande, son budget et son échéance dans Telegram, puis lui propose deux horaires. Vous pouvez ajuster les questions dans le Studio et livrer le code TypeScript au client.
 

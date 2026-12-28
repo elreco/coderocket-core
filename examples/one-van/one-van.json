@@ -1,0 +1,43 @@
+{
+  "name": "One Van Detailing",
+  "locale": "en",
+  "sample": true,
+  "guided": true,
+  "welcome": "Choose a package and a start time. Each slot includes 30 minutes for travel after the service. This sample reserves time only. Please don’t send an address or payment.",
+  "steps": [
+    {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "kind": "booking",
+      "key": "/book",
+      "text": "Demo slot booked. Use /history to move or cancel it. No payment taken.",
+      "amount": 0,
+      "below": false,
+      "connector": "webhook",
+      "calendar": {
+        "zone": "Europe/London",
+        "open": "09:00",
+        "close": "18:00",
+        "days": [1, 2, 3, 4, 5, 6],
+        "people": ["Van 1"],
+        "interval": 30,
+        "closed": [],
+        "services": [
+          { "name": "Express wash (60 min + 30 travel)", "minutes": 90 },
+          { "name": "Full detail (120 min + 30 travel)", "minutes": 150 }
+        ],
+        "horizon": 14,
+        "reminder": 0
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000102",
+      "kind": "reply",
+      "key": "/packages",
+      "button": "Compare packages",
+      "text": "Express covers the outside and wheels in 60 min. Full detail adds a vacuum and interior clean in 120 min total. The van needs another 30 min to travel after either service. Use /book to choose a time.",
+      "amount": 0,
+      "below": false,
+      "connector": "webhook"
+    }
+  ]
+}
