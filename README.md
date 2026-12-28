@@ -84,7 +84,7 @@ Choose **Use cases** in the local library. Each copy gets its own block IDs and 
 | [Affiliate Marketing Bot](https://coderocket.app/templates/affiliate-marketing) | Disclosed offer and referral link |
 | [AI FAQ Bot](https://coderocket.app/templates/ai-faq) | Fixed commands and an AI fallback |
 | [Premium Alerts Bot](https://coderocket.app/templates/premium-alerts) | Three-day trial and gated BTC alerts |
-| [AI SaaS Bot](https://coderocket.app/templates/ai-saas) | Two free replies per day and prepaid credits |
+| [AI SaaS Bot](https://coderocket.app/templates/ai-saas) | Two free replies a day, then a credit pack. [Watch the Telegram demo (1:14)](https://youtu.be/UpxLO-lCsmY) |
 | [Digital Products Store](https://coderocket.app/templates/digital-products) | Free sample and one-time unlock |
 | [Subscription Content Bot](https://coderocket.app/templates/subscription-content) | Scheduled posts, recurring pass and referral attribution |
 

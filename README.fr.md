@@ -73,7 +73,7 @@ Choisissez **Cas d’usage** dans la bibliothèque du studio. Le [bac à sable l
 | [Affiliation](https://coderocket.app/fr/templates/affiliate-marketing) | Offre affiliée et parrainage |
 | [FAQ avec IA](https://coderocket.app/fr/templates/ai-faq) | Commandes fixes et assistant IA |
 | [Alertes premium](https://coderocket.app/fr/templates/premium-alerts) | Essai de trois jours et alertes BTC réservées |
-| [Bot SaaS IA](https://coderocket.app/fr/templates/ai-saas) | Deux réponses gratuites par jour et crédits prépayés |
+| [Bot SaaS IA](https://coderocket.app/fr/templates/ai-saas) | Deux réponses gratuites par jour, puis un pack de crédits. [Voir la démo Telegram en anglais (1 min 14)](https://youtu.be/UpxLO-lCsmY) |
 | [Boutique numérique](https://coderocket.app/fr/templates/digital-products) | Extrait gratuit et achat unique |
 | [Contenu sur abonnement](https://coderocket.app/fr/templates/subscription-content) | Publications programmées, pass récurrent et parrainage |
 

@@ -2,6 +2,12 @@
 
 [Français](#français) · [Open the simulator](https://coderocket.app/demo?template=ai-saas) · [Telegram Stars](https://core.telegram.org/bots/payments-stars) · [Physical goods](https://core.telegram.org/bots/payments)
 
+## Give the first two rewrites away
+
+[Watch DraftPilot in Telegram (1 min 14 s)](https://youtu.be/UpxLO-lCsmY). The video starts in Core. At [0:34](https://youtu.be/UpxLO-lCsmY?t=34), a live bot hosted on CodeRocket Cloud rewrites two messages. The third request reaches the free limit. The user can wait for the next daily reset or send `/credits` to see an offer of 20 credits for 100 Telegram Stars. Filming stopped before payment.
+
+[Try the same rule in the browser](https://coderocket.app/demo?template=ai-saas&utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=draftpilot). Send `/start`, then three short messages. After the third, send `/credits` and simulate the purchase. Check `/balance` before and after sending one more message. The balance should go from 20 to 19. The browser simulates both AI replies and payments.
+
 ## Keep the bot free or add an offer
 
 Start with any bot. Leave the **Monetize** tab untouched for a free project. Core needs no CodeRocket account or paid plan. Your own bot receives the payments. Core takes no commission. Provider, hosting and AI costs are yours.
@@ -33,6 +39,12 @@ An accepted metered action debits the pack before downstream delivery. A provide
 ## Français
 
 [Essayer le bot SaaS IA](https://coderocket.app/fr/demo?template=ai-saas) · [Documentation Telegram Stars](https://core.telegram.org/bots/payments-stars) · [Biens physiques](https://core.telegram.org/bots/payments)
+
+### Offrir les deux premières reformulations
+
+[Voir DraftPilot dans Telegram en anglais (1 min 14 s)](https://youtu.be/UpxLO-lCsmY). La vidéo commence dans Core. À [34 secondes](https://youtu.be/UpxLO-lCsmY?t=34), le bot hébergé sur CodeRocket Cloud reformule deux messages dans Telegram. À la troisième demande, l’utilisateur peut attendre le lendemain ou envoyer `/credits` pour voir l’offre de 20 crédits pour 100 Telegram Stars. La vidéo s’arrête avant le paiement.
+
+[Tester la même règle dans le navigateur](https://coderocket.app/fr/demo?template=ai-saas&utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=draftpilot-fr). Envoyez `/start`, puis trois messages courts. Après le troisième, envoyez `/credits` et simulez l’achat. Vérifiez le solde avec `/balance`, envoyez un nouveau message et vérifiez à nouveau le solde. Il devrait passer de 20 à 19 crédits. Le navigateur simule les réponses de l’IA et les paiements.
 
 Un bot peut rester gratuit. L’onglet **Revenus** est facultatif. En auto-hébergement, Core ne demande ni compte ni abonnement CodeRocket. Votre bot reçoit les paiements. Core ne retient aucune commission. Les frais des prestataires, de l’IA et de l’hébergement restent à votre charge.
 
