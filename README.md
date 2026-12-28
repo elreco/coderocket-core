@@ -1,34 +1,49 @@
-[![CodeRocket Core. Try the interactive Telegram bot builder.](docs/cover.png)](https://coderocket.app/demo)
-
 # CodeRocket Core · Self-hosted Telegram bot builder
 
-**Build Telegram bots visually or with AI. Test locally. Export real code. Deploy anywhere.**
+**Build Telegram bots with AI. Turn them into businesses.**
 
-[**Take a pizza order in Telegram**](examples/luna-pizza/) · [Open the menu](https://coderocket.app/demo?template=restaurant&utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=github), test pickup and check that your exported bot remembers the order after a restart.
+[**Try the writing bot**](https://coderocket.app/demo?template=ai-saas&utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=github) · [Watch it in Telegram (1:14)](https://youtu.be/UpxLO-lCsmY) · [Run two exports](#run-two-exported-bots) · [Install with Docker](#quick-start) · [22 templates](#telegram-bot-templates) · [Français](README.fr.md)
 
-[**Build BriefBot from a real Telegram walkthrough**](examples/briefbot/) · Collect a client brief, budget and deadline, book a call, then replay all eight messages against your exported code. No token required.
+Build a bot visually or with your own AI key, test it locally and export a standalone TypeScript project. Keep it free, sell access or offer extra replies through Telegram Stars. Core runs without a CodeRocket account or subscription.
 
-[**Try the interactive demo**](https://coderocket.app/demo) · [Install with Docker](#quick-start) · [Browse 22 templates](#telegram-bot-templates) · [Français](README.fr.md)
+[![DraftPilot in the Telegram simulator. Two free edits each day, then 20 more for 100 Stars. Open the editable demo.](docs/draftpilot.png)](https://coderocket.app/demo?template=ai-saas&utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=github)
 
-Build a price alert, a support assistant or a paid membership with one visual editor. The demo needs no login, Telegram token or AI key. It runs with sample events inside your tab. Export a standalone TypeScript project or explicitly continue in Cloud. AI replies and payments in the demo are simulations.
+## What happens on the third message?
 
-The Studio and demo follow your device by default. Choose **Switch theme** to override it. The browser only saves a manual light or dark preference for that site. Select **System** to clear it. Changing themes never saves or transfers your draft.
+1. [Open AI SaaS Bot](https://coderocket.app/demo?template=ai-saas&utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=github), the template we named DraftPilot in the film. Send `/start`, then three short sentences, one at a time. The first two use the daily allowance. The third prompts you to top up with `/credits`.
+2. Send `/credits` and simulate the 100 Stars purchase. Check `/balance`, send another sentence and check again. You should see 20 credits, then 19.
+3. In **Monetize**, change **Credits per pack** to 15. In **Visual editor → Welcome · /start**, remove the sentence “Add 20 more for 100 Stars.” The bot already adds the current offer below your greeting.
+4. Choose **Export code** and find `"credits": 15` in `bot.json`. [Run the project yourself](export/README.md) or transfer it to [Cloud](https://coderocket.app/#pricing) for managed hosting and built-in AI.
 
-[**Try the price alert**](https://coderocket.app/demo?template=crypto-price-alert) → Select **Start bot**, then **Trigger BTC** twice. You should get one alert. Change the threshold, run it again and open the exported TypeScript to see the rule you just edited.
+The browser demo works without a login, token or API key. It simulates AI replies and payments. [The live Telegram recording](https://youtu.be/UpxLO-lCsmY?t=34) shows real replies and stops before payment. [How credits work](docs/monetization.md)
 
-**Share a reproducible example.** In the hosted demo, choose Share a template, select public options and preview your link. Anyone with the link gets a fresh editable copy. Private edits, connections and chat history are excluded. Export your ZIP privately to keep the full project.
+## Run two exported bots
 
-**Choose where to run it.** [Self-host Core](#quick-start) with Docker and your keys, or [use CodeRocket Cloud](https://coderocket.app/#pricing) for managed hosting and built-in AI. Commercial delivery requires checking the [runner and Studio licensing status](docs/licensing.md).
+Does a customer’s order survive a restart? Can a client book a call without the editor running? With Node.js 22.16+ and npm, try both in a fresh checkout.
 
-**Public preview · v0.3.0-beta.1** · The engine is MIT. The Studio and exported runner have no project-wide license yet. [Review the scope before client delivery](docs/licensing.md).
+```sh
+git clone --depth 1 https://github.com/elreco/coderocket-core.git
+cd coderocket-core
+npm ci --ignore-scripts --no-fund --no-audit
+node --import tsx examples/try.mjs
+```
+
+The [script](examples/try.mjs) exports [Luna Pizza](examples/luna-pizza/) and [BriefBot](examples/briefbot/), then runs the exported TypeScript with the dependencies you just installed. It uses sample messages and temporary SQLite databases. After installation, the test works offline without Docker, tokens, a live shop or a calendar.
+
+```text
+PASS · exactly one pickup order after a restart · €12.50
+PASS · booking confirmed after 8 messages
+```
+
+Change the price of the 26 cm pizza in [the menu](examples/luna-pizza/luna-pizza.json) and rerun the last command. Prices are in cents. To find the examples again, click **Star** at the top of the repository.
+
+**Public preview · v0.3.0-beta.1** · The [engine](engine/LICENSE) is MIT licensed. The Studio and exported runner have no project-wide license yet. [Review the scope before client delivery](docs/licensing.md).
 
 [![Core verification](https://github.com/elreco/coderocket-core/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/elreco/coderocket-core/actions/workflows/verify.yml)
 
-[Self-hosting guide](https://coderocket.app/core?utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=github) · [Hosted Cloud](https://coderocket.app/) · [Connect Telegram](#connect-telegram) · [Export](#run-an-exported-bot) · [Connectors](docs/connectors.md) · [Verification](docs/verification.md) · [Français](README.fr.md)
+[Self-hosting guide](https://coderocket.app/core?utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=github) · [Connect Telegram](#connect-telegram) · [Export](#run-an-exported-bot) · [Connectors](docs/connectors.md) · [Verification](docs/verification.md)
 
-Core needs no CodeRocket account, subscription or cloud endpoint. You control the host, tokens and data. Local rules, version history and the simulator work without API keys. Your hosting and any external API usage are your responsibility.
-
-[![Real browser demo. Run an alert, skip a duplicate, edit the threshold and download a ZIP.](docs/demo.gif)](https://coderocket.app/demo)
+Core needs no cloud endpoint. You control the host, tokens and data. Local rules, version history and the simulator work without API keys. Your hosting and any external API usage are your responsibility.
 
 ## Quick start
 
@@ -47,6 +62,10 @@ Open [the local playground](http://127.0.0.1:3218/demo) to explore without writi
 
 ### Build a working alert in two minutes
 
+[Try the price alert in your browser](https://coderocket.app/demo?template=crypto-price-alert) or follow the steps below in your local Studio.
+
+[![Run an alert, skip a duplicate, edit the threshold and download a ZIP.](docs/demo.gif)](https://coderocket.app/demo?template=crypto-price-alert)
+
 1. Choose **Crypto alerts**. Leave the direction at **Above** and the threshold at **70000**.
 2. In the simulator, click **Start bot** and **Trigger BTC** twice. Only the first crossing should produce a notification.
 3. In **Chat**, apply `above 85000`. Check the threshold in **Visual editor**, then **Save**.
@@ -64,6 +83,14 @@ For crypto, prices or inventory, switch **Monitor** to **Over time**. Pick a dur
 In production, each subscriber starts with the first fresh observation after `/start`. The engine reports the change and the observed range, using the next available sample when a report is due. It cannot reconstruct earlier prices or guarantee delivery at a precise second. Use `/stop` to unsubscribe. Send `/start` after completion to start again.
 
 ## Telegram bot templates
+
+**[Take a pizza order](examples/luna-pizza/)** · [Open the menu](https://coderocket.app/demo?template=restaurant&utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=github), test pickup and check that your exported bot remembers the order after a restart.
+
+**[Build BriefBot from a real Telegram walkthrough](examples/briefbot/)** · Collect a client brief, budget and deadline, book a call, then replay all eight messages against your exported code. No token required.
+
+**Share an example.** In the [hosted demo](https://coderocket.app/demo), choose **Share a template**, select public options and preview your link. Anyone with the link gets a fresh editable copy. Private edits, connections and chat history are excluded. Export your ZIP privately to keep the full project.
+
+The Studio and demo follow your device by default. Choose **Switch theme** to override it. The browser only saves a manual light or dark preference for that site. Select **System** to clear it. Changing themes never saves or transfers your draft.
 
 [Build an interactive store, booking desk or Mini App](docs/interactive-bots.md). Try [restaurant ordering](https://coderocket.app/demo?template=restaurant), [retail](https://coderocket.app/demo?template=ecommerce-store), [salon](https://coderocket.app/demo?template=beauty-salon), [barbershop](https://coderocket.app/demo?template=barber-shop), [fitness coaching](https://coderocket.app/demo?template=fitness-coach), [tutoring](https://coderocket.app/demo?template=language-tutor), [a course](https://coderocket.app/demo?template=online-course) or a [personal AI assistant](https://coderocket.app/demo?template=personal-ai-assistant). Review all sample data before going live.
 
