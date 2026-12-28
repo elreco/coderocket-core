@@ -52,7 +52,9 @@ Dans un bloc crypto, prix ou stock, choisissez **Suivi → Dans le temps**. Rég
 
 Le premier relevé après `/start` sert de référence pour chaque abonné. Le premier relevé disponible après chaque échéance déclenche le bilan, avec la variation et les extrêmes observés. Les cours antérieurs ne sont pas reconstitués. Utilisez `/stop` pour vous désabonner ou `/start` pour relancer un suivi terminé.
 
-## Quatorze modèles de bots Telegram
+## Vingt-deux modèles de bots Telegram
+
+[Guide des parcours interactifs et des Mini Apps](docs/interactive-bots.md#en-français). Essayez le [restaurant](https://coderocket.app/fr/demo?template=restaurant), la [boutique](https://coderocket.app/fr/demo?template=ecommerce-store), le [salon](https://coderocket.app/fr/demo?template=beauty-salon), le [barbier](https://coderocket.app/fr/demo?template=barber-shop), le [coach sportif](https://coderocket.app/fr/demo?template=fitness-coach), les [langues](https://coderocket.app/fr/demo?template=language-tutor), le [cours en ligne](https://coderocket.app/fr/demo?template=online-course) ou l’[assistant IA personnel](https://coderocket.app/fr/demo?template=personal-ai-assistant). Vérifiez les données d’exemple avant de publier.
 
 Choisissez **Cas d’usage** dans la bibliothèque du studio. Le [bac à sable local](http://127.0.0.1:3218/fr/demo) permet d’essayer un projet sans écriture en base.
 

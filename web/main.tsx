@@ -1,3 +1,4 @@
+import { Customers } from '../ui/customers'
 import { ThemePicker } from '../ui/theme-picker'
 import { SectionTabs } from '../ui/section-tabs'
 import { Sales, type SalesProps, type Order, type Revenue } from '../ui/sales'
@@ -661,8 +662,8 @@ function App() {
                       )}
                     </p>
                     <small>
-                      rss · source · n8n · make · discord · webhook · sheets · database · rest · channel
-                      · payments
+                      rss · source · n8n · make · slack · notion · airtable · zapier · calendar · discord
+                      · webhook · sheets · database · rest · channel · payments
                     </small>
                     <b>{t('Inbound events', 'Événements entrants')}</b>
                     <code>POST /hooks/{id}</code>
@@ -766,6 +767,12 @@ function App() {
                   </Section>
                   {panel === 'logs' && (
                     <>
+                      <Customers
+                        id={project.id}
+                        key={project.id}
+                        fr={fr}
+                        refresh={() => void execute('detail', {})}
+                      />
                       <Section title={t('Collected records', 'Données collectées')}>
                         {project.records.map((r) => (
                           <div className="row wrap item" key={r.id}>

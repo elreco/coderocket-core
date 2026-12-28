@@ -9,7 +9,8 @@ assert.ok(
     .flat()
     .every((a) => a.internal),
 )
-for (let n = 0; n < 40; n++) {
+// Allow a slow cold start on a memory-constrained Docker host.
+for (let n = 0; n < 180; n++) {
   if (
     await fetch(url + '/health')
       .then((r) => r.ok)

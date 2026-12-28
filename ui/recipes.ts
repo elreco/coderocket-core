@@ -1,4 +1,4 @@
-import { block, scenario, type Flow, type Step, type Kind } from '../engine'
+import { builders, studioPreset, block, scenario, type Flow, type Step, type Kind } from '../engine'
 
 type Rule = [Kind, Partial<Step>]
 export type Recipe = {
@@ -74,7 +74,7 @@ export function recipes(fr: boolean): Recipe[] {
             step.requires = steps.find(
               (s) => s.kind === (step.requires === 'purchase' ? 'shop' : 'member'),
             )!.id
-        return scenario.parse({ name: title, locale, welcome, steps })
+        return scenario.parse({ name: title, locale, welcome, steps, guided: true })
       },
     }
   }
@@ -218,15 +218,15 @@ export function recipes(fr: boolean): Recipe[] {
         'Définissez le montant en Stars, le contenu réservé et PAYMENT_SUPPORT avant le lancement. Ce modèle protège une commande du bot.',
       ),
       t(
-        'Subscribe with /premium for access to /vault. Renews automatically every 30 days until cancelled.',
-        'Abonnez-vous avec /premium pour accéder à /vault. Renouvellement automatique tous les 30 jours jusqu’à résiliation.',
+        'Join the club for exclusive workshops. Renews automatically every 30 days until cancelled.',
+        'Rejoignez le club pour accéder aux ateliers. Renouvellement automatique tous les 30 jours jusqu’à résiliation.',
       ),
       [
         'member',
         {
           key: '/premium',
           amount: 125,
-          text: t('Pass activated. Send /vault.', 'Pass activé. Envoyez /vault.'),
+          text: t('Pass activated. Open the member workshop.', 'Pass activé. Ouvrez l’atelier membre.'),
         },
       ],
       [
@@ -500,8 +500,8 @@ export function recipes(fr: boolean): Recipe[] {
         'Configurez la clé IA et le support. Le simulateur ne contacte aucun service IA.',
       ),
       t(
-        'Two edits per day are free. Use /credits for 20 more or /balance to check your credits.',
-        'Deux corrections par jour sont offertes. Utilisez /credits pour en ajouter 20 ou /balance pour voir le solde.',
+        'Send a sentence to rewrite. Two edits are free each day. Add 20 more for 100 Stars.',
+        'Envoyez une phrase à reformuler. Deux corrections sont offertes par jour. Ajoutez-en 20 pour 100 Stars.',
       ),
       [
         'shop',
@@ -540,15 +540,18 @@ export function recipes(fr: boolean): Recipe[] {
         'Remplacez la checklist par votre contenu original. Ajoutez vos conditions et le support de paiement.',
       ),
       t(
-        'Try /preview. Buy once with /buy, then reopen /guide anytime.',
-        'Testez /preview. Un achat via /buy permet de rouvrir /guide à volonté.',
+        'Preview the guide for free. Buy once, then reopen it anytime.',
+        'Découvrez un extrait gratuit. Achetez le guide une fois, puis consultez-le à volonté.',
       ),
       [
         'shop',
         {
           key: '/buy',
           amount: 80,
-          text: t('Your checklist is ready. Open /guide.', 'Votre checklist est prête. Ouvrez /guide.'),
+          text: t(
+            'Your checklist is ready. Open the guide.',
+            'Votre checklist est prête. Ouvrez le guide.',
+          ),
         },
       ],
       [
@@ -636,5 +639,70 @@ export function recipes(fr: boolean): Recipe[] {
         },
       ],
     ),
+    ...builders.map((id): Recipe => {
+      const sample = studioPreset(id, locale)
+      const store = sample.steps.some((s) => s.store),
+        book = sample.steps.some((s) => s.calendar)
+      const example = store
+        ? t(
+            'Choose an item and quantity. Try HELLO in the cart, then select pickup.',
+            'Choisissez un article et sa quantité. Essayez HELLO au panier puis sélectionnez le retrait.',
+          )
+        : book
+          ? t(
+              'Choose a service and a day. Confirm, then move the booking in My activity.',
+              'Choisissez une prestation et un jour. Confirmez puis déplacez la réservation dans Mes demandes.',
+            )
+          : id === 'online-course'
+            ? t(
+                'Read lesson one and send a practice headline.',
+                'Lisez la première leçon et proposez un titre.',
+              )
+            : t(
+                'Ask how to plan two tasks. AI replies are simulated here.',
+                'Demandez comment organiser deux tâches. Réponse IA simulée ici.',
+              )
+      const setup = store
+        ? t(
+            'Replace the sample menu, taxes-inclusive prices, currency, quantities and delivery terms. Collect payment in person.',
+            'Remplacez les exemples, prix TTC, devise, stocks et conditions de livraison. Paiement sur place.',
+          )
+        : book
+          ? t(
+              'Set your services, business hours, time zone and days off. Test before taking reservations.',
+              'Réglez prestations, horaires, fuseau et fermetures. Testez avant de prendre des rendez-vous.',
+            )
+          : id === 'online-course'
+            ? t(
+                'Add your course content and check student responses in the inbox.',
+                'Ajoutez vos contenus et consultez les exercices dans la boîte de réception.',
+              )
+            : t(
+                'Connect an AI provider and set your assistant instructions.',
+                'Connectez un fournisseur IA et adaptez les consignes.',
+              )
+      return {
+        slug: id,
+        title: sample.name,
+        summary: sample.welcome,
+        example,
+        setup,
+        kinds: sample.steps.map((s) => s.kind),
+        build: () => scenario.parse(studioPreset(id, locale)),
+        ...(store || book
+          ? {
+              business: store
+                ? t(
+                    'Take physical orders with payment on handover.',
+                    'Commandes physiques avec paiement à la remise.',
+                  )
+                : t(
+                    'Offer services and collect payment at the appointment.',
+                    'Proposez vos services avec règlement sur place.',
+                  ),
+            }
+          : {}),
+      }
+    }),
   ]
 }

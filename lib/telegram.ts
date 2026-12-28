@@ -1,6 +1,6 @@
 import { ensure, hash } from './base'
 import { currency, priceLine, quote, sells, type Flow, type Step, type Wallet } from '../engine'
-export const updates = ['message', 'pre_checkout_query', 'subscription']
+export const updates = ['message', 'pre_checkout_query', 'subscription', 'callback_query']
 export async function tg(token: string, method: string, args: object = {}) {
   ensure(/^\d+:[\w-]{25,}$/.test(token), 'token')
   const r = await fetch('https://api.telegram.org/bot' + token + '/' + method, {
@@ -25,6 +25,69 @@ export function questionKeyboard(choices?: string[]) {
   for (let i = 0; i < choices.length; i += columns)
     keyboard.push(choices.slice(i, i + columns).map((text) => ({ text })))
   return { reply_markup: { keyboard, resize_keyboard: true, one_time_keyboard: true } }
+}
+export async function decodeTap(q: any, token: string) {
+  if (
+    !q ||
+    !q.id ||
+    q.message?.chat?.type !== 'private' ||
+    !q.from?.id ||
+    q.from.id !== q.message.chat.id ||
+    q.from.is_bot ||
+    !/^cr:[a-f0-9-]{12}:\d{1,2}$/.test(q.data)
+  )
+    return
+  await tg(token, 'answerCallbackQuery', { callback_query_id: q.id }).catch(() => {})
+  return {
+    from: q.from,
+    chat: q.message.chat,
+    message_id: q.message.message_id,
+    text: q.data,
+    callback: q.data,
+  }
+}
+export async function deliverReply(
+  token: string,
+  chat: string,
+  text: string,
+  e: import('../engine').Effect,
+) {
+  const files = e.media ?? e.step?.media
+  if (files?.length) {
+    try {
+      if (files.length === 1) {
+        const { type, url } = files[0]
+        await tg(token, { photo: 'sendPhoto', document: 'sendDocument', video: 'sendVideo' }[type], {
+          chat_id: chat,
+          [type]: url,
+        })
+      } else
+        await tg(token, 'sendMediaGroup', {
+          chat_id: chat,
+          media: files.map((f) => ({ type: f.type, media: f.url })),
+        })
+    } catch {
+      text += '\n' + files.map((v) => v.url).join('\n')
+    }
+  }
+  if (!e.buttons?.length && !e.mini)
+    return tg(token, 'sendMessage', {
+      chat_id: chat,
+      text: text.slice(0, 4096),
+      ...questionKeyboard(e.choices),
+    })
+  const inline_keyboard: object[][] = []
+  if (e.mini) inline_keyboard.push([{ text: e.mini.text, web_app: { url: e.mini.url } }])
+  for (let i = 0; e.buttons && i < e.buttons.length;) {
+    const n = e.buttons[i].text.length <= 17 && e.buttons[i + 1]?.text.length <= 17 ? 2 : 1
+    inline_keyboard.push(e.buttons.slice(i, i + n))
+    i += n
+  }
+  return tg(token, 'sendMessage', {
+    chat_id: chat,
+    text: text.slice(0, 4096),
+    reply_markup: { inline_keyboard },
+  })
 }
 export function invoicePayload(s: Step, user: string, code?: string) {
   const prefix = s.id + ':' + user

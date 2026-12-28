@@ -120,7 +120,7 @@ try {
       if (!fr && !exported) exported = data
       await capture(7)
       await page.getByRole('combobox', { name: t('Template', 'Modèle'), exact: true }).click()
-      await expect(page.getByRole('option')).toHaveCount(14)
+      await expect(page.getByRole('option')).toHaveCount(22)
       await page.getByRole('option').nth(3).click()
       await click(start)
       await click('/vault')

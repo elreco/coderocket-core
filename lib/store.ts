@@ -47,8 +47,11 @@ export class Store {
       CREATE INDEX IF NOT EXISTS pending ON outbox(bot,mode,due);
       CREATE TABLE IF NOT EXISTS logs(id INTEGER PRIMARY KEY, bot TEXT, kind TEXT, detail TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
       CREATE INDEX IF NOT EXISTS recent ON logs(bot,id);
+      CREATE TABLE IF NOT EXISTS fulfilments(bot TEXT,mode TEXT,chat TEXT,id TEXT,detail TEXT NOT NULL,reminded INTEGER DEFAULT 0,PRIMARY KEY(bot,mode,id));
+      CREATE INDEX IF NOT EXISTS fulfilments_customer ON fulfilments(bot,mode,chat);
       CREATE TABLE IF NOT EXISTS records(id INTEGER PRIMARY KEY, bot TEXT, mode TEXT, chat TEXT, kind TEXT, value TEXT, dedup TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE(bot,mode,dedup));
       CREATE TABLE IF NOT EXISTS orders(bot TEXT, chat TEXT, charge TEXT, step TEXT, amount INTEGER, expires INTEGER, status TEXT, PRIMARY KEY(bot,charge));
+      CREATE TABLE IF NOT EXISTS credit_debits(bot TEXT, chat TEXT, spent TEXT NOT NULL, PRIMARY KEY(bot,chat));
       CREATE TABLE IF NOT EXISTS checkout_terms(bot TEXT, chat TEXT, payload TEXT, snapshot TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(bot,chat,payload));
       CREATE INDEX IF NOT EXISTS referrals_by_buyer ON records(bot,value) WHERE kind='referral';
     `)

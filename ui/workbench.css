@@ -330,6 +330,97 @@
   text-align: center;
   gap: 12px;
 }
+.crChatButtons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 6px;
+  flex-shrink: 0;
+}
+.crChatButtons button,
+.crDays button {
+  border: 1px solid var(--metal);
+  color: var(--link);
+  background: var(--cloud);
+  font: inherit;
+  font-weight: 680;
+  line-height: 1.28;
+  font-size: 14px;
+  cursor: pointer;
+  min-height: 42px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  overflow-wrap: anywhere;
+  box-shadow: 0 1px var(--metal);
+}
+.crChatButtons button:hover,
+.crDays button[aria-pressed='true'],
+.crOptionsRow .btn[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.crConfig {
+  padding: 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: 14px;
+  min-width: 0;
+}
+.crConfig summary {
+  cursor: pointer;
+  color: var(--link);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.crConfig details[open] > * + *,
+details.crConfig[open] > * + * {
+  margin-top: 12px;
+}
+.crConfig details {
+  border-top: 1px solid var(--metal);
+  padding: 12px 0 0;
+}
+.crDays,
+.crOptionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.crDays button {
+  min-width: 42px;
+  flex: 1;
+}
+.crManageRow,
+.crPair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+.crPair {
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+}
+.crConfig input,
+.crConfig label {
+  min-width: 0;
+  width: 100%;
+}
+.crConfig small {
+  line-height: 1.5;
+  color: var(--muted);
+}
+@media (max-width: 440px) {
+  .crConfig {
+    padding: 10px;
+  }
+  .crManageRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .crManageRow > *:first-child {
+    grid-column: 1/-1;
+  }
+}
 .sim .simTop b {
   display: block;
   white-space: nowrap;
@@ -465,4 +556,83 @@
     font-size: 11px;
     padding: 4px 6px;
   }
+}
+.crPeople {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.crPeople .item span {
+  white-space: pre-line;
+}
+.crPeople .row input {
+  min-width: 120px;
+  flex: 1;
+}
+.crPerson {
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.crPerson:hover,
+.crPerson:focus-visible {
+  border-color: var(--blue, #239bdd);
+}
+.crPeople summary,
+.crConfig summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.crConfig[open] > summary {
+  margin-bottom: 14px;
+}
+.crConfig input.crColor {
+  width: 84px;
+  min-height: 44px;
+  padding: 4px;
+  cursor: pointer;
+}
+.crPocket {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  max-width: 380px;
+  width: 100%;
+  margin-inline: auto;
+  background: color-mix(in srgb, #2aabee 8%, transparent);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.crPocket .surface {
+  padding: 14px;
+}
+.crPocket input {
+  min-width: 0;
+}
+.crTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  gap: 7px;
+}
+.crTiles button {
+  border: 1px solid;
+  border-radius: 12px;
+  padding: 9px 10px;
+  min-height: 44px;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.35;
+}
+.crTiles button:hover {
+  box-shadow: 0 2px 6px #0001;
 }

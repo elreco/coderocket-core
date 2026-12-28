@@ -43,3 +43,16 @@ Set `PAYMENT_SUPPORT` to a working contact. Use a private test bot and verify [T
 Place a JSON manifest in `plugins/` and rebuild. The [example plugin](../plugins/uppercase.json) sets a name, command, description and expression. Add it under Plugins, save and send `/upper hello` in local execution. The expression receives `text` and runs in a fresh QuickJS context with a 40 ms interrupt deadline and bounded memory. No Node or network functions are exposed. A plugin cannot register a new secret or execute arbitrary host code. Only referenced plugin manifests are exported.
 
 To add a transport adapter, extend the connector enum in `engine/index.ts`, validation and sender in `lib/connect.ts`, then add a stub-based test and document its permissions.
+## Order and booking destinations
+
+A store or calendar can notify the team after a confirmed request. Choose a private destination and consider whether that service should receive contact details. All fields below are entries inside CONNECTORS_JSON. Store only in the environment. Never paste secrets into a prompt, bot, template, issue or screenshot.
+
+| Key | Configuration and permissions |
+| --- | --- |
+| slack | [Incoming webhook](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/) URL on hooks.slack.com. Uses a plain-text section. |
+| zapier | [Catch Hook](https://help.zapier.com/hc/en-us/articles/8496288690317-Trigger-Zaps-from-webhooks) URL on hooks.zapier.com. Deduplicate using id. |
+| airtable | Object with token, base (app ID), table (tbl ID) and field (text column). Limit to [creating records](https://airtable.com/developers/web/api/create-records) in the intended base. |
+| notion | Object with token and page (parent page ID). Limit the integration to [inserting child pages](https://developers.notion.com/reference/post-page) there. |
+| calendar | Object with client_email, private_key and calendar (calendar ID). Share a dedicated calendar with this service account. Enable Calendar API and turn on Google Calendar in the booking settings. [Insert](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert), [update](https://developers.google.com/workspace/calendar/api/v3/reference/events/update) and [cancel](https://developers.google.com/workspace/calendar/api/v3/reference/events/delete) use the same event ID. The bot is authoritative. |
+
+The Studio inbox is available without connectors. Delivery attempts can repeat after a network interruption. Use the order ID for reconciliation. Use synthetic data for verification. A successful local preview never proves that an external account has permissions.

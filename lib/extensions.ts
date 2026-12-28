@@ -80,11 +80,14 @@ export function community() {
 export function requirements(flow: Flow) {
   const keys = new Set<string>()
   for (const s of flow.steps) {
+    if (s.notify) keys.add(s.notify)
+    if (s.sync) keys.add('calendar')
     if (s.kind === 'forward') keys.add(s.connector)
     if (['rss', 'summary'].includes(s.kind)) keys.add('rss')
     if (['price', 'stock'].includes(s.kind)) keys.add('source')
     ensure(!unusedPack(s, flow), 'credits')
-    if (s.offer?.pickup) keys.add('payments')
+    if (s.offer?.pickup || s.calendar?.deposit) keys.add('payments')
+    if (s.calendar?.deposit) ensure(process.env.PAYMENT_SUPPORT?.trim(), 'support')
     if (s.kind === 'channel') keys.add('channel')
     if (s.kind === 'hook') ensure((process.env.INBOUND_SECRET?.length ?? 0) >= 32, 'inbound')
     if (['member', 'shop', 'channel'].includes(s.kind))

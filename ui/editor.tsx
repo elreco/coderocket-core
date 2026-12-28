@@ -1,4 +1,8 @@
+import { MiniDesigner } from './mini'
+import { Automations } from './customers'
 import { BlockLibrary, EditIssue, ruleSummary, useEditHistory, newStep } from './guidance'
+import { Options } from './experience'
+import { depositStep, menu, screen, localLedger, type Entry, type Effect } from '../engine'
 import { QuestionEditor } from './questions'
 import { MessageCircle, Bot, Play, MessagesSquare } from 'lucide-react'
 import { Monetization, lockStep } from './business'
@@ -317,7 +321,8 @@ function Rule({
               />
             </Field>
           )}
-          {formKinds.includes(s.kind) && (
+          <Options s={s} fr={fr} update={update} />
+          {!s.calendar && !s.store && formKinds.includes(s.kind) && (
             <div className="stack">
               <QuestionEditor step={s} update={update} fr={fr} />
               {(s.questions?.length || 0) < (s.kind === 'booking' ? 1 : 8) && (
@@ -335,7 +340,7 @@ function Rule({
               )}
             </div>
           )}
-          {canRestrict(s.kind) && memberships.length > 0 && (
+          {!s.calendar && !s.store && canRestrict(s.kind) && memberships.length > 0 && (
             <Field title={t('Who can use this block?', 'Qui a accès à ce bloc ?')}>
               <Picker
                 label={t('Who can use this block?', 'Qui a accès à ce bloc ?')}
@@ -567,6 +572,44 @@ export function Builder({
                 onChange={(e) => change({ ...flow, welcome: e.target.value })}
               />
             </Field>
+            <div className="crOptionsRow">
+              <button
+                type="button"
+                className="btn quiet small"
+                aria-pressed={!!flow.guided}
+                onClick={() => change({ ...flow, guided: !flow.guided })}
+              >
+                {flow.guided
+                  ? t('Guided menus on', 'Menus guidés activés')
+                  : t('Enable guided menus', 'Activer les menus guidés')}
+              </button>
+            </div>
+            <MiniDesigner flow={flow} change={change} fr={fr} />
+            <Automations flow={flow} change={change} fr={fr} />
+            {flow.sample && (
+              <div className="crConfig stack">
+                <b>{t('Sample data', 'Données d’exemple')}</b>
+                <small>
+                  {flow.steps.some((s) => s.store)
+                    ? t(
+                        'Which products, currency and prices do you use? Check stock, delivery fees and the sample promo code below.',
+                        'Quels articles, devise et prix proposez-vous ? Vérifiez le stock, les frais et le code promo ci-dessous.',
+                      )
+                    : flow.steps.some((s) => s.calendar)
+                      ? t(
+                          'Which services and staff are available? Confirm opening hours, days off and the time zone below.',
+                          'Quelles prestations et quels intervenants ? Vérifiez les horaires, fermetures et le fuseau ci-dessous.',
+                        )
+                      : t(
+                          'Replace the sample content with your own.',
+                          'Remplacez les exemples par vos contenus.',
+                        )}
+                </small>
+                <Button onClick={() => change({ ...flow, sample: undefined })}>
+                  {t('I’ve checked the details', 'J’ai vérifié ces informations')}
+                </Button>
+              </div>
+            )}
           </div>
           <DndContext
             id="blocks"
@@ -598,7 +641,13 @@ export function Builder({
                   expanded={s.id === open}
                   toggle={() => setOpen(open === s.id ? '' : s.id)}
                   update={(item) =>
-                    change({ ...flow, steps: flow.steps.map((v, j) => (j === i ? item : v)) })
+                    change({
+                      ...flow,
+                      ...((item.store && !s.store) || (item.calendar && !s.calendar)
+                        ? { sample: true, guided: true }
+                        : {}),
+                      steps: flow.steps.map((v, j) => (j === i ? item : v)),
+                    })
                   }
                   remove={
                     flow.steps.length > 1 && !flow.steps.some((m) => m.requires === s.id)
@@ -722,7 +771,11 @@ export function Simulator({
   flow,
   fr,
   onSimulate,
+  showcase = false,
+  onEntry,
 }: {
+  showcase?: boolean
+  onEntry?: (entry?: Entry) => void
   flow: Flow
   fr: boolean
   onSimulate?: () => void
@@ -733,6 +786,9 @@ export function Simulator({
     [paid, setPaid] = useState<string[]>([])
   const clock = useRef<number | null>(null)
   const [samples, setSamples] = useState<Record<string, string>>({})
+  const [buttons, setButtons] = useState<Effect['buttons']>()
+  const entries = useRef<Entry[]>([])
+  const [example, setExample] = useState(0)
   const records = useRef(new Set<string>())
   const wallet = useRef<Wallet>({}),
     usedInvoices = useRef(new Set<string>()),
@@ -744,7 +800,15 @@ export function Simulator({
     if (el) el.scrollTop = el.scrollHeight
   }, [lines])
   const [hint, setHint] = useState('')
-  const config = JSON.stringify([flow.welcome, flow.steps, flow.locale])
+  const config = JSON.stringify([
+    flow.welcome,
+    flow.steps,
+    flow.locale,
+    flow.guided,
+    flow.sample,
+    flow.mini,
+    flow.followups,
+  ])
   const prior = useRef(config)
   function reset() {
     setPaid([])
@@ -753,6 +817,10 @@ export function Simulator({
     clock.current = null
     setSamples({})
     records.current.clear()
+    entries.current = []
+    onEntry?.()
+    setButtons(undefined)
+    setExample(0)
     wallet.current = {}
     usedInvoices.current.clear()
     setText('')
@@ -766,14 +834,14 @@ export function Simulator({
     reset()
     setHint(t('Draft updated. Start a fresh test.', 'Brouillon modifié. Relancez le test.'))
   }, [config])
-  function test(event: Signal) {
+  function test(event: Signal, initial = false) {
     if (!scenario.safeParse(flow).success) {
       setHint(
         t('Fix the highlighted fields before testing.', 'Corrigez les champs signalés avant le test.'),
       )
       return
     }
-    onSimulate?.()
+    if (!initial) onSimulate?.()
     const result = run(
       flow,
       event,
@@ -782,7 +850,14 @@ export function Simulator({
       undefined,
       wallet.current,
       clock.current ?? Date.now(),
+      localLedger(entries.current, clock.current ?? Date.now()),
     )
+    if (event.type === 'message') setButtons(result.effects.find((e) => e.buttons)?.buttons)
+    for (const e of result.effects)
+      if (e.entry) {
+        entries.current = [e.entry, ...entries.current.filter((v) => v.id !== e.entry!.id)]
+        onEntry?.(e.entry)
+      }
     memory.current = result.memory
     const additions = result.effects.map((e) => {
       if (e.type === 'record' && e.step) {
@@ -804,10 +879,12 @@ export function Simulator({
               e.text +
               (e.step?.kind === 'member' ? t(' every 30 days', ' tous les 30 jours') : '')
             : e.type === 'ai'
-              ? t(
-                  'AI preview · A connected provider would answer here.',
-                  'Aperçu IA · Un fournisseur connecté répondrait ici.',
-                )
+              ? showcase && samplesAI.includes(e.text)
+                ? t('Simulated AI · ', 'IA simulée · ') + sampleReplies[samplesAI.indexOf(e.text)]
+                : t(
+                    'AI preview · A connected provider would answer here.',
+                    'Aperçu IA · Un fournisseur connecté répondrait ici.',
+                  )
               : '[' + e.type + '] ' + t('Preview only', 'Simulation'),
         e.type === 'invoice' ? e.step!.id : 'bot',
         e.type === 'invoice' ? String(++sequence.current) : '',
@@ -826,10 +903,31 @@ export function Simulator({
             : t('No new alert for this event.', 'Aucune nouvelle alerte pour cet événement.'),
     )
     setLines(
-      [...lines, [event.text || event.key + ' · ' + event.value, 'user'], ...additions].slice(-65),
+      [
+        ...lines,
+        ...(initial ? [] : [[event.text || event.key + ' · ' + event.value, 'user']]),
+        ...additions,
+      ].slice(-65),
     )
     setText('')
   }
+  useEffect(() => {
+    if (showcase) test({ type: 'message', text: '/start' }, true)
+  }, [showcase])
+  const samplesAI = fr
+    ? [
+        'Raccourcis « Nous sommes heureux de vous annoncer que la boutique ouvre vendredi. »',
+        'Raccourcis « Nous aimerions savoir si vous êtes disponible à midi. »',
+        'Raccourcis « Nous vous prions de réserver votre place. »',
+      ]
+    : [
+        'Shorten “We’re happy to announce the shop opens Friday.”',
+        'Shorten “We’d like to know if you are free at noon.”',
+        'Shorten “We would like to ask you to book your seat.”',
+      ]
+  const sampleReplies = fr
+    ? ['La boutique ouvre vendredi.', 'Libre à midi ?', 'Réservez votre place.']
+    : ['The shop opens Friday.', 'Free at noon?', 'Book your seat.']
   function send(v: string) {
     if (v.trim()) test({ type: 'message', text: v })
   }
@@ -894,12 +992,17 @@ export function Simulator({
                 (paid.includes(side) && !flow.steps.find((v) => v.id === side)?.offer?.credits)
               }
               onClick={() => {
-                const offer = flow.steps.find((v) => v.id === side)
+                const booking = entries.current.find((e) => e.id === side)
+                const offer = booking
+                  ? depositStep(booking, flow)
+                  : flow.steps.find((v) => v.id === side)
                 if (!offer || usedInvoices.current.has(ticket)) return
                 usedInvoices.current.add(ticket)
                 if (offer.offer?.credits)
                   wallet.current[side] = (wallet.current[side] || 0) + offer.offer.credits
                 if (!offer.offer?.pickup && !paid.includes(side)) setPaid([...paid, side])
+                if (flow.guided || flow.mini)
+                  setButtons(screen(flow, memory.current, Date.now(), '', menu(flow)).buttons)
                 setLines([...lines, [receipt(offer, fr), 'bot']])
               }}
             >
@@ -907,6 +1010,19 @@ export function Simulator({
             </Button>
           ),
         )}
+        {buttons?.length ? (
+          <div className="crChatButtons">
+            {buttons.map((b) => (
+              <button
+                key={b.callback_data}
+                type="button"
+                onClick={() => test({ type: 'message', text: b.text, callback: b.callback_data })}
+              >
+                {b.text}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
       {flow.steps
         .filter((s) => s.tracking)
@@ -967,13 +1083,32 @@ export function Simulator({
         </small>
       )}
       <div className="simActions">
+        {showcase && !buttons?.length && lines.length > 0 && (
+          <button type="button" onClick={() => send('/start')}>
+            {t('Home', 'Accueil')}
+          </button>
+        )}
+        {showcase && flow.steps.some((x) => x.kind === 'assistant') && lines.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              send(samplesAI[example % 3])
+              setExample(example + 1)
+            }}
+          >
+            {t('Try a rewrite', 'Tester une reformulation')} · {(example % 3) + 1}
+          </button>
+        )}
         {prompt &&
+          !showcase &&
+          !buttons?.length &&
           [...parseQuestion(prompt).options, '/cancel'].map((v, i) => (
             <button key={'choice' + i} onClick={() => send(v)}>
               {v}
             </button>
           ))}
         {!prompt &&
+          !showcase &&
           commands.map((k) => (
             <button key={k} onClick={() => send(k)}>
               {k}

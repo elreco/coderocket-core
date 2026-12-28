@@ -1,3 +1,4 @@
+import { hostMini } from './http'
 import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { createServer } from 'node:http'
@@ -40,6 +41,7 @@ async function main() {
   }
   await rt.start(id, bot.rev, 'telegram')
   console.log('Running @' + store.bot(id).username)
+  if (flow.mini) createServer(hostMini(rt, id)).listen(3220, process.env.CORE_BIND || '127.0.0.1')
   if (process.env.INBOUND_SECRET) {
     createServer(async (req, res) => {
       if (req.url !== '/events') return reply(res, { error: 'not_found' }, 404)

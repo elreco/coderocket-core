@@ -14,10 +14,10 @@ function chat(f: Flow) {
   }
 }
 for (const fr of [false, true])
-  test('fourteen independent recipes and real effects in ' + (fr ? 'fr' : 'en'), async () => {
+  test('twenty-two independent recipes and real effects in ' + (fr ? 'fr' : 'en'), async () => {
     const all = recipes(fr)
-    assert.equal(new Set(all.map((r) => r.slug)).size, 14)
-    assert.equal(all.filter((r) => r.business).length, 8)
+    assert.equal(new Set(all.map((r) => r.slug)).size, 22)
+    assert.equal(all.filter((r) => r.business).length, 14)
     for (const r of all) {
       const f = r.build()
       assert.notEqual(f.steps[0].id, r.build().steps[0].id)
@@ -96,6 +96,22 @@ for (const fr of [false, true])
           assert.equal(send(article).length, 0)
           break
         }
+        case 'ecommerce-store':
+        case 'restaurant':
+          assert.ok(send('/shop')[0].buttons!.length >= 2)
+          break
+        case 'fitness-coach':
+        case 'beauty-salon':
+        case 'barber-shop':
+        case 'language-tutor':
+          assert.ok(send('/book')[0].buttons!.length >= 3)
+          break
+        case 'online-course':
+          assert.match(send('/lesson')[0].text, /résultat|result/)
+          break
+        case 'personal-ai-assistant':
+          assert.equal(send('Help me plan')[0].type, 'ai')
+          break
         default:
           assert.fail('Missing fixture')
       }

@@ -102,6 +102,8 @@ export function validBusiness(steps: Step[]) {
   })
 }
 export function receipt(s: Step, fr: boolean) {
+  if (s.offer?.pickup && s.key === '/deposit')
+    return fr ? 'Acompte reçu. Assistance via /paysupport.' : 'Deposit received. Help via /paysupport.'
   if (s.offer?.pickup)
     return fr
       ? 'Paiement reçu. Contactez /paysupport pour le retrait sur place.'
@@ -187,6 +189,12 @@ export function commerce(flow: Flow, memory: Memory, paid: string[], wallet: Wal
     return { ok: true, grant }
   }
   function command(cmd: string, raw: string) {
+    if (cmd === '/terms' && flow.steps.some((s) => s.calendar?.deposit))
+      return [
+        ...flow.steps.flatMap((s) => (s.calendar?.deposit ? [s.calendar.deposit.terms] : [])),
+        ...offers.map((s) => s.offer?.terms || priceLine(s, fr)),
+        '/paysupport',
+      ].join('\n')
     if (!offers.length || flow.steps.some((s) => s.key === cmd)) return
     if (cmd === '/offers') return offers.map((s) => priceLine(s, fr)).join('\n')
     if (cmd === '/terms')

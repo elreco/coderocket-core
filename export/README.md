@@ -31,3 +31,8 @@ Keep THIRD_PARTY_NOTICES.md and any added plugin licenses with copies. Commercia
 Digital goods use Telegram Stars. Configure PAYMENT_SUPPORT and check /terms and /paysupport before launch. Use /offers and /balance to review prices and access. A trial requires /trial followed by the offer name. It never initiates a payment. For physical pickup only, configure the payments key of CONNECTORS_JSON with your own BotFather provider token. Never put secrets in bot.json.
 
 The export includes the pricing rules, not your prior order history or Studio. Keep the same durable data directory across upgrades. Reconcile refunds, provider disputes and manual referral shares. See the [merchant guide](https://github.com/elreco/coderocket-core/blob/main/docs/monetization.md).
+## Interactive projects
+
+Use `npm run local` with `{"type":"message","text":"/start"}`. Replay returned buttons by adding `"type":"message"` to each selected button object. Enter /history to see this test chat's orders and bookings. No external delivery occurs in local mode.
+
+For a Telegram Mini App provide `MINI_ORIGIN` as a public HTTPS origin without a trailing slash, and reverse proxy /api/mini/exported to port 3220. Keep data and credentials private. Only the configured bot can authenticate a Telegram session. Configure payment support before enabling sales. Read the [interactive deployment guide](https://github.com/elreco/coderocket-core/blob/main/docs/interactive-bots.md).

@@ -6,7 +6,7 @@
 
 [**Build BriefBot from a real Telegram walkthrough**](examples/briefbot/) · Collect a client brief, budget and deadline, book a call, then replay all eight messages against your exported code. No token required.
 
-[**Try the interactive demo**](https://coderocket.app/demo) · [Install with Docker](#quick-start) · [Browse 14 templates](#telegram-bot-templates) · [Français](README.fr.md)
+[**Try the interactive demo**](https://coderocket.app/demo) · [Install with Docker](#quick-start) · [Browse 22 templates](#telegram-bot-templates) · [Français](README.fr.md)
 
 Build a price alert, a support assistant or a paid membership with one visual editor. The demo needs no login, Telegram token or AI key. It runs with sample events inside your tab. Export a standalone TypeScript project or explicitly continue in Cloud. AI replies and payments in the demo are simulations.
 
@@ -62,6 +62,8 @@ For crypto, prices or inventory, switch **Monitor** to **Over time**. Pick a dur
 In production, each subscriber starts with the first fresh observation after `/start`. The engine reports the change and the observed range, using the next available sample when a report is due. It cannot reconstruct earlier prices or guarantee delivery at a precise second. Use `/stop` to unsubscribe. Send `/start` after completion to start again.
 
 ## Telegram bot templates
+
+[Build an interactive store, booking desk or Mini App](docs/interactive-bots.md). Try [restaurant ordering](https://coderocket.app/demo?template=restaurant), [retail](https://coderocket.app/demo?template=ecommerce-store), [salon](https://coderocket.app/demo?template=beauty-salon), [barbershop](https://coderocket.app/demo?template=barber-shop), [fitness coaching](https://coderocket.app/demo?template=fitness-coach), [tutoring](https://coderocket.app/demo?template=language-tutor), [a course](https://coderocket.app/demo?template=online-course) or a [personal AI assistant](https://coderocket.app/demo?template=personal-ai-assistant). Review all sample data before going live.
 
 Keep a bot entirely free or use the [Monetization Center](docs/monetization.md) for memberships, one-time purchases and prepaid credits. Core takes no cut of your sales.
 

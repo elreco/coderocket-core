@@ -1,3 +1,4 @@
+import { hostMini } from '../lib/http'
 import { profile } from '../lib/profile'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { readFile } from 'node:fs/promises'
@@ -59,6 +60,13 @@ async function actions(raw: unknown) {
   const id = z.uuid().parse(x.id)
   const bot = store.bot(id)
   switch (x.action) {
+    case 'people':
+    case 'contact':
+    case 'saveContact':
+    case 'statusChange':
+    case 'humanReply':
+    case 'forget':
+      return rt.customers(id, x)
     case 'profile':
       return profile(tokenFor(id), x.request)
     case 'detail':
@@ -155,6 +163,9 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   res.writeHead(200, { 'content-type': mime })
   res.end(bytes)
 }
+const miniHost = process.env.MINI_ORIGIN
+  ? createServer(hostMini(rt)).listen(3220, process.env.CORE_BIND || '127.0.0.1')
+  : undefined
 const server = createServer((req, res) => {
   handle(req, res).catch((e) => fail(res, e))
 })
@@ -167,6 +178,7 @@ const clean = setInterval(
   3600000,
 )
 function stop() {
+  miniHost?.close()
   clearInterval(tick)
   clearInterval(clean)
   server.close(() => {

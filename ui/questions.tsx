@@ -1,3 +1,4 @@
+import { Picker } from './controls'
 import { Plus, Trash2, X } from 'lucide-react'
 import type { Step } from '../engine'
 import { tFor } from './common'
@@ -35,11 +36,27 @@ export function QuestionEditor({
       </small>
       {list.map((line, i) => {
         const [prompt, ...options] = line.split('|')
+        const conditions = list.slice(0, i).flatMap((q, source) =>
+          q
+            .split('|')
+            .slice(1)
+            .map((text, choice) => ({
+              label: 'Q' + (source + 1) + ' · ' + text,
+              value: source + '-' + choice,
+            })),
+        )
+        const condition = step.branches?.find((b) => b.question === i)
         const title = t('Question ', 'Question ') + (i + 1)
         function change(next: string[]) {
           const encoded = next.join('|')
           if (encoded.length <= 240)
-            update({ ...step, questions: list.map((q, j) => (i === j ? encoded : q)) })
+            update({
+              ...step,
+              branches: step.branches?.filter(
+                (b) => b.source !== i || next[b.choice + 1] === options[b.choice],
+              ),
+              questions: list.map((q, j) => (i === j ? encoded : q)),
+            })
         }
         return (
           <fieldset key={i}>
@@ -58,12 +75,40 @@ export function QuestionEditor({
                 label={t('Remove question', 'Retirer la question') + ' ' + (i + 1)}
                 onClick={() => {
                   const remaining = list.filter((_, j) => i !== j)
-                  update({ ...step, questions: remaining.length ? remaining : undefined })
+                  update({
+                    ...step,
+                    branches: step.branches
+                      ?.filter((b) => b.question !== i && b.source !== i)
+                      .map((b) => ({
+                        ...b,
+                        source: b.source > i ? b.source - 1 : b.source,
+                        question: b.question > i ? b.question - 1 : b.question,
+                      })),
+                    questions: remaining.length ? remaining : undefined,
+                  })
                 }}
               >
                 <Trash2 size={16} />
               </IconButton>
             </div>
+            {conditions.length > 0 && (
+              <div className="stack">
+                <small>{t('Ask this question', 'Poser cette question')}</small>
+                <Picker
+                  label={t('Ask this question', 'Poser cette question') + ' ' + (i + 1)}
+                  value={condition ? condition.source + '-' + condition.choice : 'always'}
+                  options={[{ value: 'always', label: t('Always', 'Toujours') }, ...conditions]}
+                  onChange={(v) => {
+                    const branches = (step.branches || []).filter((b) => b.question !== i)
+                    if (v !== 'always') {
+                      const [source, choice] = v.split('-').map(Number)
+                      branches.push({ question: i, source, choice })
+                    }
+                    update({ ...step, branches: branches.length ? branches : undefined })
+                  }}
+                />
+              </div>
+            )}
             <div className="crOptions">
               {options.map((option, j) => {
                 const name = title + ' · ' + t('Choice ', 'Choix ') + (j + 1)

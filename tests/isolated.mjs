@@ -70,6 +70,9 @@ try {
     'PASS standalone, duplicate after restart suppressed, new crossing delivered',
     next[2].messages[0],
   )
+} catch (error) {
+  console.error(docker(['logs', '--tail', '10', name], undefined, true))
+  throw error
 } finally {
   for (const container of [name, name + '-export']) docker(['rm', '-f', container], undefined, true)
   for (const tag of [image, bot]) docker(['image', 'rm', tag], undefined, true)

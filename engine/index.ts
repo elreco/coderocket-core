@@ -12,9 +12,40 @@ import {
   type Usage,
 } from './commerce'
 export * from './commerce'
+import {
+  calendarSchema,
+  storeSchema,
+  mediaSchema,
+  guide,
+  tap,
+  screen,
+  menu,
+  action,
+  emptyLedger,
+  type Action,
+  type Session,
+  type Entry,
+} from './journeys'
+export * from './customers'
+import { followupSchema, type CustomerState } from './customers'
+export * from './journeys'
+import { detectPreset, studioPreset } from './studio'
+export * from './studio'
 import { block, label, kinds, type Kind, type Locale } from './catalog'
 export * from './catalog'
-export const connectors = ['webhook', 'discord', 'sheets', 'make', 'n8n', 'database', 'rest'] as const
+export const connectors = [
+  'webhook',
+  'discord',
+  'sheets',
+  'make',
+  'n8n',
+  'slack',
+  'zapier',
+  'airtable',
+  'notion',
+  'database',
+  'rest',
+] as const
 // Question prompts can include a finite list of allowed answers separated by "|".
 export const formKinds = ['lead', 'support', 'booking', 'forward']
 export const maxSteps = 24
@@ -42,11 +73,29 @@ export const stepSchema = z
     key: z.string().trim().max(120),
     amount: z.number().min(0).max(1e14),
     below: z.boolean(),
+    button: z.string().trim().min(1).max(56).optional(),
+    media: z.array(mediaSchema).min(1).max(10).optional(),
+    calendar: calendarSchema.optional(),
+    store: storeSchema.optional(),
     tracking: trackingSchema.optional(),
     connector: z.enum(connectors),
+    notify: z.enum(connectors).optional(),
+    sync: z.boolean().optional(),
     offer: offerSchema.optional(),
     meter: meterSchema.optional(),
     requires: z.string().uuid().optional(),
+    branches: z
+      .array(
+        z
+          .object({
+            question: z.number().int().min(1).max(7),
+            source: z.number().int().min(0).max(6),
+            choice: z.number().int().min(0).max(9),
+          })
+          .strict(),
+      )
+      .max(7)
+      .optional(),
     questions: z.array(z.string().trim().min(1).max(240)).min(1).max(8).optional(),
   })
   .strict()
@@ -54,7 +103,51 @@ export const stepSchema = z
     const check = (v: boolean, field: string) => {
       if (!v) c.addIssue({ code: 'custom', path: [field], message: 'Invalid ' + field })
     }
+    if (s.sync) check(!!s.calendar, 'sync')
+    if (s.notify) check(!!s.calendar || !!s.store, 'notify')
+    if (s.store || s.calendar)
+      check(
+        (s.store ? s.kind === 'lead' && !s.calendar : s.kind === 'booking') &&
+          !s.questions &&
+          !s.requires &&
+          !s.meter &&
+          /^\/[a-z][a-z0-9_]{0,31}$/.test(s.key) &&
+          ![
+            '/start',
+            '/cart',
+            '/history',
+            '/updates',
+            '/subscribe',
+            '/unsubscribe',
+            '/cancel',
+            '/stop',
+            '/offers',
+            '/balance',
+            '/trial',
+            '/paysupport',
+            '/terms',
+          ].includes(s.key),
+        'journey',
+      )
+    if (s.media)
+      check(
+        ['reply', 'deal'].includes(s.kind) &&
+          (!s.media.some((x) => x.type === 'document') || s.media.every((x) => x.type === 'document')),
+        'media',
+      )
     if (s.tracking) check(['crypto', 'price', 'stock'].includes(s.kind), 'tracking')
+    if (s.branches?.length)
+      check(
+        !!s.questions &&
+          new Set(s.branches.map((b) => b.question)).size === s.branches.length &&
+          s.branches.every(
+            (b) =>
+              b.question > b.source &&
+              b.question < s.questions!.length &&
+              !!parseQuestion(s.questions![b.source]).options[b.choice],
+          ),
+        'branches',
+      )
     if (s.questions) {
       check(
         formKinds.includes(s.kind) &&
@@ -90,6 +183,17 @@ export const scenario = z
     name: z.string().trim().min(1).max(60),
     locale: z.enum(['fr', 'en']),
     welcome: z.string().min(1).max(1200),
+    mini: z
+      .object({
+        title: z.string().trim().min(1).max(38),
+        accent: z.string().regex(/^#[0-9a-f]{6}$/i),
+        dashboard: z.boolean(),
+      })
+      .strict()
+      .optional(),
+    followups: z.array(followupSchema).max(16).optional(),
+    guided: z.boolean().optional(),
+    sample: z.boolean().optional(),
     steps: z.array(stepSchema).min(1).max(maxSteps),
   })
   .strict()
@@ -103,17 +207,31 @@ export const scenario = z
       ),
     'Missing membership',
   )
+  .refine(
+    (f) =>
+      f.steps.every(
+        (s) =>
+          !(s.store || s.calendar) ||
+          f.steps.filter((x) => x.key.toLowerCase() === s.key.toLowerCase()).length === 1,
+      ),
+    'Duplicate interactive command',
+  )
   .refine((f) => validBusiness(f.steps), 'Invalid offer or usage rule')
 export type Flow = z.infer<typeof scenario>
 export type Step = z.infer<typeof stepSchema>
 export function template(k: Kind, l: Locale): Flow {
   return {
     name: label(k, l),
+    guided: true,
     locale: l,
     welcome:
-      l === 'fr'
-        ? 'Bienvenue ! Vous êtes abonné. /stop pour vous désabonner.'
-        : 'Welcome! You’re subscribed. Send /stop to unsubscribe.',
+      k === 'assistant'
+        ? l === 'fr'
+          ? 'Bienvenue ! Que souhaitez-vous savoir ?'
+          : 'Welcome! What would you like to know?'
+        : l === 'fr'
+          ? 'Bienvenue ! Vous êtes abonné. /stop pour vous désabonner.'
+          : 'Welcome! You’re subscribed. Send /stop to unsubscribe.',
     steps: [block(k, l)],
   }
 }
@@ -138,7 +256,7 @@ const rules: Partial<Record<Kind, RegExp>> = {
   booking: /book|r[eé]serv(?:ation|er|ez|ons)|appointment/i,
   lead: /lead|prospect|contact/i,
   hook: /webhook/i,
-  forward: /discord|sheets|n8n|make\.com/i,
+  forward: /discord|sheets|n8n|make\.com|slack|zapier|airtable|notion\b/i,
   reply: /reply|r[eé]pon|say|dire/i,
 }
 export const unsupportedMessage = (fr: boolean) =>
@@ -153,6 +271,13 @@ export function needsExternalAction(prompt: string) {
 // Deterministic, offline starting point. Never run model-generated source.
 export function localBuild(prompt: string, l: Locale, existing?: Flow): Flow {
   const p = prompt.trim()
+  const preset = !existing && !needsExternalAction(p) && detectPreset(p)
+  const wantsMini = /mini[ -]?app\b/i.test(p)
+  if (preset) {
+    const f = studioPreset(preset, l)
+    if (wantsMini) f.mini = { title: f.name.slice(0, 38), accent: '#1685bd', dashboard: true }
+    return scenario.parse(f)
+  }
   const matches = kinds.filter((k) => rules[k]?.test(p))
   if (
     matches.includes('member') &&
@@ -169,6 +294,7 @@ export function localBuild(prompt: string, l: Locale, existing?: Flow): Flow {
     matches.splice(matches.indexOf('price'), 1)
   const kind = matches[0] ?? 'reply'
   const f = existing ? structuredClone(existing) : template(kind, l)
+  if (wantsMini) f.mini = { title: f.name.slice(0, 38), accent: '#1685bd', dashboard: true }
   if (
     needsExternalAction(p) ||
     (!existing && !matches.length && !/^(?:welcome|accueil|rename|renomme|nomme) /i.test(p))
@@ -245,6 +371,7 @@ export function localBuild(prompt: string, l: Locale, existing?: Flow): Flow {
   return scenario.parse(f)
 }
 export type Signal = {
+  callback?: string
   type: 'message' | 'price' | 'rss' | 'schedule' | 'hook'
   text: string
   key?: string
@@ -262,13 +389,27 @@ type Observation = {
   done: boolean
 }
 export type Memory = {
+  client?: CustomerState
+  panel?: { id: string; actions: Action[]; until: number }
+  journey?: Session
   tracking?: Record<string, Observation>
   business?: Usage
   active?: boolean
   seen?: Record<string, string>
+  awaiting?: { step: string; until: number }
   form?: { step: string; version: string; answers: string[]; until: number }
 }
 export type Effect = {
+  mini?: { url: string; text: string }
+  outbound?: { entry: string; channel: Step['connector'] | 'calendar' }
+  marketing?: boolean
+  cart?: number
+  appointment?: number
+  notice?: { id: string; at: number }
+  human?: boolean
+  buttons?: { text: string; callback_data: string }[]
+  media?: Step['media']
+  entry?: Entry
   type: 'say' | 'delete' | 'invite' | 'invoice' | 'record' | 'ai' | 'forward' | 'script'
   text: string
   step?: Step
@@ -336,11 +477,22 @@ export function run(
   referralLink = 'https://t.me/example_bot?start=demo',
   wallet: Wallet = {},
   now = Date.now(),
+  ledger = emptyLedger(),
 ) {
   const fr = flow.locale === 'fr',
     t = (en: string, frText: string) => (fr ? frText : en)
   const memory = { ...state, seen: { ...state.seen } },
     effects: Effect[] = []
+  if (state.journey)
+    memory.journey = {
+      ...state.journey,
+      ...(state.journey.cart ? { cart: { ...state.journey.cart } } : {}),
+    }
+  const guided =
+    flow.guided ||
+    flow.mini ||
+    flow.followups?.length ||
+    flow.steps.some((s) => s.store || s.calendar || s.button)
   const business = commerce(flow, memory, paid, wallet, now)
   const emit = (text: string, step?: Step, type: Effect['type'] = 'say') => {
     effects.push({ type, text: text.slice(0, 3900), step })
@@ -367,14 +519,147 @@ export function run(
         answer.choices = line ? parseQuestion(line).options : []
       }
     }
+    if (guided && event.type === 'message') {
+      const answer = effects.find(
+        (e) => e.type === 'say' || e.type === 'record' || e.type === 'ai' || e.type === 'forward',
+      )
+      if (answer && !answer.buttons && cmd !== '/stop') {
+        const form = memory.form
+        const options = answer.choices?.map((v) => action(v, v)) ?? []
+        const actions = memory.awaiting
+          ? [action(t('Cancel', 'Annuler'), '/cancel')]
+          : form
+            ? [
+                ...options,
+                ...(form.answers.length ? [action(t('Back', 'Retour'), '/back')] : []),
+                action(t('Cancel', 'Annuler'), '/cancel'),
+              ]
+            : menu(flow)
+        if (actions.length) answer.buttons = screen(flow, memory, now, answer.text, actions).buttons
+      }
+    }
     return { memory, effects }
+  }
+  if (event.type === 'message' && event.callback) {
+    const value = tap(event, state, now)
+    if (!value)
+      return {
+        memory,
+        effects: [
+          {
+            type: 'say' as const,
+            text: t(
+              'That button has expired. Use the latest menu or /start.',
+              'Ce bouton a expiré. Utilisez le dernier menu ou /start.',
+            ),
+          },
+        ],
+      }
+    event = { ...event, text: value }
+  }
+  if (event.type === 'message') {
+    delete memory.panel
+    if (memory.awaiting) {
+      const step = flow.steps.find(
+        (s) => s.id === memory.awaiting!.step && !s.questions && !s.store && !s.calendar,
+      )
+      if (
+        step &&
+        !event.callback &&
+        memory.awaiting.until > now &&
+        !event.text.startsWith('/') &&
+        !state.client?.human
+      )
+        event = { ...event, text: step.key + ' ' + event.text }
+      delete memory.awaiting
+    }
   }
   const msg = event.type === 'message',
     raw = event.text.trim(),
     cmd = raw.split(/\s/)[0].split('@')[0].toLowerCase()
+  if (msg) {
+    const profile = (memory.client = {
+      ...state.client,
+      events: (state.client?.events || 0) + 1,
+      since: state.client?.since || now,
+      last: now,
+    })
+    if (cmd === '/stop' || cmd === '/unsubscribe') {
+      delete profile.subscribedAt
+      delete profile.human
+      delete memory.journey
+      delete memory.form
+      if (cmd === '/unsubscribe') {
+        emit(t('Optional updates stopped.', 'Messages facultatifs désactivés.'))
+        return finish()
+      }
+    }
+    if (flow.followups?.length && ['/updates', '/subscribe'].includes(cmd)) {
+      if (cmd === '/subscribe') {
+        profile.subscribedAt = now
+        memory.active = true
+        emit(
+          t(
+            'Updates enabled. Stop anytime with /unsubscribe.',
+            'Messages activés. Arrêtez à tout moment avec /unsubscribe.',
+          ),
+        )
+        return finish()
+      }
+      effects.push(
+        screen(
+          flow,
+          memory,
+          now,
+          t(
+            'Receive optional updates and offers in this chat?',
+            'Recevoir des actualités et offres facultatives dans cette conversation ?',
+          ),
+          [
+            action(t('Yes, opt in', 'Oui, je m’inscris'), '/subscribe'),
+            action(t('No, stop updates', 'Non, me désinscrire'), '/unsubscribe'),
+          ],
+        ),
+      )
+      return { memory, effects }
+    }
+    if (profile.human && !raw.startsWith('/') && !event.callback) {
+      effects.push({ type: 'say', text: t('Sent to the team.', 'Transmis à l’équipe.'), human: true })
+      return { memory, effects }
+    }
+    const response = guide(flow, memory, raw, !!event.callback, now, ledger)
+    if (response) {
+      effects.push(response)
+      return finish()
+    }
+    if (cmd === '/back' && memory.form && guided) {
+      const f = memory.form,
+        s = flow.steps.find((x) => x.id === f.step)
+      if (
+        s?.questions &&
+        f.until > now &&
+        f.version ===
+          JSON.stringify([
+            s.kind,
+            s.key,
+            s.requires,
+            s.connector,
+            s.questions,
+            ...(s.branches?.length ? [s.branches] : []),
+          ])
+      ) {
+        const answers = f.answers.slice()
+        while (answers.length && answers.at(-1) === '') answers.pop()
+        answers.pop()
+        memory.form = { ...f, answers }
+        emit(parseQuestion(s.questions[memory.form.answers.length]).prompt, s)
+        return finish()
+      }
+    }
+  }
   // Form state is persisted by the caller per bot and private chat, never globally.
   if (msg && raw.startsWith('/')) {
-    if (cmd === '/cancel' && memory.form) {
+    if (cmd === '/cancel' && (memory.form || state.awaiting)) {
       delete memory.form
       emit(t('Cancelled.', 'Demande annulée.'))
       return finish()
@@ -438,10 +723,18 @@ export function run(
       )
       .filter(Boolean)
     if (flow.steps.some(sells)) hints.push('/offers · /balance · /terms · /paysupport')
-    emit([flow.welcome, ...hints].join('\n'))
+    const introduction = (flow.sample ? t('Sample data · ', 'Données d’exemple · ') : '') + flow.welcome
+    emit(
+      [
+        introduction,
+        ...(guided ? hints.filter((v) => !v.startsWith('/') || v.includes('⭐')) : hints),
+      ].join('\n'),
+    )
     return finish()
   }
   if (!msg && !memory.active) return finish()
+  if (event.type === 'hook' && flow.steps.some((x) => x.kind === 'hook' && x.key === event.key))
+    memory.client = { ...memory.client, external: now }
   if (msg) {
     const pending = memory.form
     const s = pending
@@ -449,11 +742,20 @@ export function run(
       : flow.steps.find((step) => step.questions && step.key === cmd)
     if (pending || s?.questions) {
       delete memory.form
-      const version = s && JSON.stringify([s.kind, s.key, s.requires, s.connector, s.questions])
+      const version =
+        s &&
+        JSON.stringify([
+          s.kind,
+          s.key,
+          s.requires,
+          s.connector,
+          s.questions,
+          ...(s.branches?.length ? [s.branches] : []),
+        ])
       if (
         !s?.questions ||
         !version ||
-        (pending && (pending.version !== version || pending.until <= Date.now()))
+        (pending && (pending.version !== version || pending.until <= now))
       ) {
         emit(t('Session ended. Start the command again.', 'Session terminée. Relancez la commande.'))
         return finish()
@@ -470,28 +772,50 @@ export function run(
         ? current.options.find((v) => v.toLowerCase() === answer.toLowerCase())
         : answer
       const valid = value && value.length <= 300 && !/[\r\n]/.test(value)
-      if (valid) answers.push(value)
+      if (valid) {
+        answers.push(value)
+        while (answers.length < s.questions.length) {
+          const condition = s.branches?.find((b) => b.question === answers.length)
+          if (
+            !condition ||
+            answers[condition.source] ===
+              parseQuestion(s.questions[condition.source]).options[condition.choice]
+          )
+            break
+          answers.push('')
+        }
+      }
       if (answers.length === s.questions.length) {
         emit(
           s.kind === 'booking'
             ? answers[0]
             : answers
-                .map((answer, i) => parseQuestion(s.questions![i]).prompt + ' ' + answer)
+                .map((answer, i) => (answer ? parseQuestion(s.questions![i]).prompt + ' ' + answer : ''))
+                .filter(Boolean)
                 .join('\n'),
           s,
           s.kind === 'forward' ? 'forward' : 'record',
         )
       } else {
-        memory.form = { step: s.id, version, answers, until: Date.now() + 900000 }
+        memory.form = { step: s.id, version, answers, until: now + 900000 }
         const { prompt, options } = parseQuestion(s.questions[answers.length])
         const retry = answer && !valid ? t('Please check your answer. ', 'Vérifiez votre réponse. ') : ''
-        emit(retry + prompt + (options.length ? '\n' + options.join(' · ') : '') + '\n/cancel', s)
+        emit(
+          retry +
+            prompt +
+            (guided
+              ? retry
+                ? ' · /cancel'
+                : ''
+              : (options.length ? '\n' + options.join(' · ') : '') + '\n/cancel'),
+          s,
+        )
       }
       return finish()
     }
   }
   for (const s of flow.steps) {
-    if (event.step && s.id !== event.step) continue
+    if (s.store || s.calendar || (event.step && s.id !== event.step)) continue
     const check = business.access(s)
     if (!check.ok) {
       delete memory.seen[s.id]
@@ -578,6 +902,16 @@ export function run(
       case 'script': {
         const body = raw.slice(s.key.length).trim()
         if (!body && s.kind !== 'contest') {
+          if (guided && s.kind !== 'script') {
+            memory.awaiting = { step: s.id, until: now + 900000 }
+            emit(
+              t(
+                'What details would you like to send?',
+                'Quelles informations souhaitez-vous transmettre ?',
+              ),
+            )
+            break
+          }
           emit(t('Include details after ', 'Ajoutez les détails après ') + s.key)
           break
         }
@@ -590,5 +924,7 @@ export function run(
         emit(text, s)
     }
   }
+  if (guided && msg && !effects.length && memory.active)
+    emit(t('Choose an option below or send /start.', 'Choisissez une option ou envoyez /start.'))
   return finish()
 }
