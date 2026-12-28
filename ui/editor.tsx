@@ -1,10 +1,19 @@
 import { MiniDesigner } from './mini'
+import { ChatBubble, ChatComposer, ChatKeys, ChatPaper, avatarLetters, localTime } from './telegram-chat'
 import { Automations } from './customers'
 import { BlockLibrary, EditIssue, ruleSummary, useEditHistory, newStep } from './guidance'
 import { Options } from './experience'
-import { depositStep, menu, screen, localLedger, type Entry, type Effect } from '../engine'
+import {
+  depositStep,
+  menu,
+  screen,
+  localLedger,
+  sampleCalendar,
+  type Entry,
+  type Effect,
+} from '../engine'
 import { QuestionEditor } from './questions'
-import { MessageCircle, Bot, Play, MessagesSquare } from 'lucide-react'
+import { MessageCircle, Play, MessagesSquare } from 'lucide-react'
 import { Monetization, lockStep } from './business'
 import type { SalesProps } from './sales'
 import { containsCredential } from '../lib/credentials'
@@ -13,16 +22,7 @@ import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import { DndContext, closestCenter, useSensor, useSensors, PointerSensor } from '@dnd-kit/core'
 import { useSortable, SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import {
-  GripVertical,
-  Trash2,
-  ArrowRight,
-  Plus,
-  ChevronDown,
-  RotateCcw,
-  Send,
-  CheckCheck,
-} from 'lucide-react'
+import { GripVertical, Trash2, ArrowRight, Plus, ChevronDown, RotateCcw } from 'lucide-react'
 import {
   canRestrict,
   canUnlock,
@@ -44,7 +44,7 @@ import {
   scenario,
 } from '../engine'
 import { Art, tFor, api } from './common'
-import { Button, Field, IconButton, Tabs, Telegram } from './kit'
+import { Button, Field, IconButton, Tabs } from './kit'
 type EditProps = {
   flow: Flow
   change: (f: Flow) => void
@@ -663,8 +663,16 @@ export function Builder({
             previewOnly={previewOnly}
             disabled={flow.steps.length >= maxSteps}
             add={(kind) => {
-              const step = newStep(kind, flow)
-              change({ ...flow, steps: [...flow.steps, step] })
+              const step: Step = newStep(kind, flow)
+              if (kind === 'booking') {
+                step.calendar = sampleCalendar(flow.locale === 'fr')
+                step.text = flow.locale === 'fr' ? 'Réservation confirmée' : 'Booking confirmed'
+              }
+              change({
+                ...flow,
+                ...(step.calendar ? { sample: true, guided: true } : {}),
+                steps: [...flow.steps, step],
+              })
               focusBlock(step)
             }}
           />
@@ -795,10 +803,16 @@ export function Simulator({
     sequence = useRef(0)
   const memory = useRef<Memory>({}),
     history = useRef<HTMLDivElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = history.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [lines])
+    if (!el) return
+    const last = el.lastElementChild
+    const start =
+      last && last.classList.contains('tgAttached') && last.clientHeight > el.clientHeight - 14
+    el.scrollTop = start
+      ? el.scrollTop + last.getBoundingClientRect().top - el.getBoundingClientRect().top - 7
+      : el.scrollHeight
+  }, [lines, buttons])
   const [hint, setHint] = useState('')
   const config = JSON.stringify([
     flow.welcome,
@@ -902,11 +916,12 @@ export function Simulator({
               )
             : t('No new alert for this event.', 'Aucune nouvelle alerte pour cet événement.'),
     )
+    const time = localTime()
     setLines(
       [
         ...lines,
-        ...(initial ? [] : [[event.text || event.key + ' · ' + event.value, 'user']]),
-        ...additions,
+        ...(event.callback ? [] : [[event.text || event.key + ' · ' + event.value, 'user', '', time]]),
+        ...additions.map(([message, side, ticket]) => [message, side, ticket || '', time]),
       ].slice(-65),
     )
     setText('')
@@ -942,247 +957,233 @@ export function Simulator({
   )
   const form = memory.current.form
   const prompt = form && flow.steps.find((s) => s.id === form.step)?.questions?.[form.answers.length]
+  const tap = (text: string, callback: string) => test({ type: 'message', text, callback })
+  const avatar = (
+    <span className="tgAvatar" aria-hidden="true">
+      {avatarLetters(flow.name)}
+    </span>
+  )
+  const attached = lines.at(-1)?.[1] === 'bot'
   return (
     <aside
       id="simulator"
-      className="sim surface"
+      className="sim surface telegramChat"
       tabIndex={-1}
       aria-label={t('Telegram simulator', 'Simulateur Telegram')}
     >
       <div className="row simTop">
-        <Telegram size={36} />
+        {avatar}
         <div className="grow">
           <b>{flow.name || t('New bot', 'Nouveau bot')}</b>
-          <small>{t('Telegram simulator', 'Simulateur Telegram')}</small>
+          <small>bot · {t('Telegram simulator', 'Simulateur Telegram')}</small>
         </div>
         <IconButton label={t('Reset', 'Réinitialiser')} onClick={reset}>
           <RotateCcw />
         </IconButton>
       </div>
-      <div ref={history} className="transcript" role="log" aria-live="polite">
-        {!lines.length && (
-          <div className="welcome">
-            <div className="crBotMark">
-              <Bot size={34} strokeWidth={1.85} />
+      <div className="tgCanvas">
+        <ChatPaper />
+        <div ref={history} className="transcript" role="log" aria-live="polite">
+          {!!lines.length && <span className="tgDay">{t('Today', 'Aujourd’hui')}</span>}
+          {!lines.length && (
+            <div className="welcome">
+              {avatar}
+              <strong>{t('Try your bot', 'Testez votre bot')}</strong>
+              <p>
+                {t(
+                  'Start a private test. No messages or payments leave this preview.',
+                  'Lancez un test privé. Aucun message ni paiement réel ne sera envoyé.',
+                )}
+              </p>
+              <Button tone="primary" onClick={() => send('/start')}>
+                <Play size={16} fill="currentColor" />
+                {t('Start bot', 'Démarrer')}
+              </Button>
             </div>
-            <strong>{t('Try your bot', 'Testez votre bot')}</strong>
-            <p>
-              {t(
-                'Start a private test. No messages or payments leave this preview.',
-                'Lancez un test privé. Aucun message ni paiement réel ne sera envoyé.',
-              )}
-            </p>
-            <Button tone="primary" onClick={() => send('/start')}>
-              <Play size={16} fill="currentColor" />
-              {t('Start bot', 'Démarrer')}
-            </Button>
-          </div>
+          )}
+          {lines.map(([s, side, ticket, time], i) =>
+            side === 'user' || side === 'bot' ? (
+              <ChatBubble
+                key={i}
+                text={s}
+                mine={side === 'user'}
+                time={time}
+                keys={attached && i === lines.length - 1 ? buttons : undefined}
+                onTap={tap}
+              />
+            ) : (
+              <Button
+                key={i}
+                disabled={
+                  usedInvoices.current.has(ticket) ||
+                  (paid.includes(side) && !flow.steps.find((v) => v.id === side)?.offer?.credits)
+                }
+                onClick={() => {
+                  const booking = entries.current.find((e) => e.id === side)
+                  const offer = booking
+                    ? depositStep(booking, flow)
+                    : flow.steps.find((v) => v.id === side)
+                  if (!offer || usedInvoices.current.has(ticket)) return
+                  usedInvoices.current.add(ticket)
+                  if (offer.offer?.credits)
+                    wallet.current[side] = (wallet.current[side] || 0) + offer.offer.credits
+                  if (!offer.offer?.pickup && !paid.includes(side)) setPaid([...paid, side])
+                  if (flow.guided || flow.mini)
+                    setButtons(screen(flow, memory.current, Date.now(), '', menu(flow)).buttons)
+                  setLines([...lines, [receipt(offer, fr), 'bot', '', localTime()]])
+                }}
+              >
+                {s}
+              </Button>
+            ),
+          )}
+          {!attached && !!buttons?.length && <ChatKeys keys={buttons} onTap={tap} />}
+        </div>
+        {flow.steps
+          .filter((s) => s.tracking)
+          .map((s) => {
+            const state = memory.current.tracking?.[s.id]
+            const { everyMinutes, durationMinutes } = s.tracking!
+            const sample = samples[s.id] ?? '100'
+            const sampleAt = (elapsed: number) => {
+              const now = clock.current ?? Date.now()
+              clock.current = Math.max(now, (state?.start ?? now) + elapsed * 60000)
+              test({
+                type: 'price',
+                key: s.key,
+                step: s.id,
+                text: s.key + ' · ' + sample + (elapsed ? ' · +' + span(elapsed, fr) : ''),
+                value: Number(sample),
+              })
+            }
+            const disabled = !sample || !Number.isFinite(Number(sample)) || !memory.current.active
+            const next = ((state?.interval || 0) + 1) * everyMinutes
+            return (
+              <div className="row simForm fields" key={s.id}>
+                {state?.done ? (
+                  <small>
+                    {t(
+                      'Report complete. Send /start to restart.',
+                      'Suivi terminé. Relancez avec /start.',
+                    )}
+                  </small>
+                ) : (
+                  <>
+                    <Field title={t('Simulated value', 'Valeur simulée') + ' · ' + s.key}>
+                      <input
+                        type="number"
+                        step="any"
+                        value={sample}
+                        onChange={(e) => setSamples({ ...samples, [s.id]: e.target.value })}
+                      />
+                    </Field>
+                    <Button disabled={disabled} onClick={() => sampleAt(0)}>
+                      {t('Sample', 'Relever')} {s.key}
+                    </Button>
+                    {state && everyMinutes > 0 && (!durationMinutes || next < durationMinutes) && (
+                      <Button disabled={disabled} onClick={() => sampleAt(next)}>
+                        +{span(everyMinutes, fr)}
+                      </Button>
+                    )}
+                    {state && durationMinutes > 0 && (
+                      <Button disabled={disabled} onClick={() => sampleAt(durationMinutes)}>
+                        {t('End', 'Fin')} · {span(durationMinutes, fr)}
+                      </Button>
+                    )}
+                  </>
+                )}
+              </div>
+            )
+          })}
+        {hint && (
+          <small role="status" className="crTestHint">
+            {hint}
+          </small>
         )}
-        {lines.map(([s, side, ticket], i) =>
-          side === 'user' || side === 'bot' ? (
-            <div className={'bubble ' + (side === 'user' ? 'mine' : '')} key={i}>
-              {s}
-              {side === 'user' && <CheckCheck size={14} />}
-            </div>
-          ) : (
-            <Button
-              key={i}
-              disabled={
-                usedInvoices.current.has(ticket) ||
-                (paid.includes(side) && !flow.steps.find((v) => v.id === side)?.offer?.credits)
-              }
+        <div className="simActions">
+          {showcase && !buttons?.length && lines.length > 0 && (
+            <button type="button" onClick={() => send('/start')}>
+              {t('Home', 'Accueil')}
+            </button>
+          )}
+          {showcase && flow.steps.some((x) => x.kind === 'assistant') && lines.length > 0 && (
+            <button
+              type="button"
               onClick={() => {
-                const booking = entries.current.find((e) => e.id === side)
-                const offer = booking
-                  ? depositStep(booking, flow)
-                  : flow.steps.find((v) => v.id === side)
-                if (!offer || usedInvoices.current.has(ticket)) return
-                usedInvoices.current.add(ticket)
-                if (offer.offer?.credits)
-                  wallet.current[side] = (wallet.current[side] || 0) + offer.offer.credits
-                if (!offer.offer?.pickup && !paid.includes(side)) setPaid([...paid, side])
-                if (flow.guided || flow.mini)
-                  setButtons(screen(flow, memory.current, Date.now(), '', menu(flow)).buttons)
-                setLines([...lines, [receipt(offer, fr), 'bot']])
+                send(samplesAI[example % 3])
+                setExample(example + 1)
               }}
             >
-              {s}
-            </Button>
-          ),
-        )}
-        {buttons?.length ? (
-          <div className="crChatButtons">
-            {buttons.map((b) => (
-              <button
-                key={b.callback_data}
-                type="button"
-                onClick={() => test({ type: 'message', text: b.text, callback: b.callback_data })}
-              >
-                {b.text}
+              {t('Try a rewrite', 'Tester une reformulation')} · {(example % 3) + 1}
+            </button>
+          )}
+          {prompt &&
+            !showcase &&
+            !buttons?.length &&
+            [...parseQuestion(prompt).options, '/cancel'].map((v, i) => (
+              <button key={'choice' + i} onClick={() => send(v)}>
+                {v}
               </button>
             ))}
-          </div>
-        ) : null}
-      </div>
-      {flow.steps
-        .filter((s) => s.tracking)
-        .map((s) => {
-          const state = memory.current.tracking?.[s.id]
-          const { everyMinutes, durationMinutes } = s.tracking!
-          const sample = samples[s.id] ?? '100'
-          const sampleAt = (elapsed: number) => {
-            const now = clock.current ?? Date.now()
-            clock.current = Math.max(now, (state?.start ?? now) + elapsed * 60000)
-            test({
-              type: 'price',
-              key: s.key,
-              step: s.id,
-              text: s.key + ' · ' + sample + (elapsed ? ' · +' + span(elapsed, fr) : ''),
-              value: Number(sample),
-            })
-          }
-          const disabled = !sample || !Number.isFinite(Number(sample)) || !memory.current.active
-          const next = ((state?.interval || 0) + 1) * everyMinutes
-          return (
-            <div className="row simForm fields" key={s.id}>
-              {state?.done ? (
-                <small>
-                  {t('Report complete. Send /start to restart.', 'Suivi terminé. Relancez avec /start.')}
-                </small>
-              ) : (
-                <>
-                  <Field title={t('Simulated value', 'Valeur simulée') + ' · ' + s.key}>
-                    <input
-                      type="number"
-                      step="any"
-                      value={sample}
-                      onChange={(e) => setSamples({ ...samples, [s.id]: e.target.value })}
-                    />
-                  </Field>
-                  <Button disabled={disabled} onClick={() => sampleAt(0)}>
-                    {t('Sample', 'Relever')} {s.key}
-                  </Button>
-                  {state && everyMinutes > 0 && (!durationMinutes || next < durationMinutes) && (
-                    <Button disabled={disabled} onClick={() => sampleAt(next)}>
-                      +{span(everyMinutes, fr)}
-                    </Button>
-                  )}
-                  {state && durationMinutes > 0 && (
-                    <Button disabled={disabled} onClick={() => sampleAt(durationMinutes)}>
-                      {t('End', 'Fin')} · {span(durationMinutes, fr)}
-                    </Button>
-                  )}
-                </>
-              )}
-            </div>
-          )
-        })}
-      {hint && (
-        <small role="status" className="crTestHint">
-          {hint}
-        </small>
-      )}
-      <div className="simActions">
-        {showcase && !buttons?.length && lines.length > 0 && (
-          <button type="button" onClick={() => send('/start')}>
-            {t('Home', 'Accueil')}
-          </button>
-        )}
-        {showcase && flow.steps.some((x) => x.kind === 'assistant') && lines.length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              send(samplesAI[example % 3])
-              setExample(example + 1)
-            }}
-          >
-            {t('Try a rewrite', 'Tester une reformulation')} · {(example % 3) + 1}
-          </button>
-        )}
-        {prompt &&
-          !showcase &&
-          !buttons?.length &&
-          [...parseQuestion(prompt).options, '/cancel'].map((v, i) => (
-            <button key={'choice' + i} onClick={() => send(v)}>
-              {v}
-            </button>
-          ))}
-        {!prompt &&
-          !showcase &&
-          commands.map((k) => (
-            <button key={k} onClick={() => send(k)}>
-              {k}
-            </button>
-          ))}
-        {flow.steps
-          .filter((s) => !s.tracking && ['crypto', 'price', 'stock'].includes(s.kind))
-          .map((s) => (
+          {!prompt &&
+            !showcase &&
+            commands.map((k) => (
+              <button key={k} onClick={() => send(k)}>
+                {k}
+              </button>
+            ))}
+          {flow.steps
+            .filter((s) => !s.tracking && ['crypto', 'price', 'stock'].includes(s.kind))
+            .map((s) => (
+              <button
+                key={s.id}
+                onClick={() =>
+                  test({ type: 'price', key: s.key, text: '', value: s.amount + (s.below ? -1 : 1) })
+                }
+              >
+                {t('Trigger', 'Déclencher')} {s.key}
+              </button>
+            ))}
+          {flow.steps
+            .filter((s) => ['rss', 'summary', 'schedule', 'hook'].includes(s.kind))
+            .map((s) => (
+              <button
+                key={s.id}
+                onClick={() =>
+                  test({
+                    type: s.kind === 'summary' ? 'rss' : (s.kind as Signal['type']),
+                    key: s.key,
+                    text: t('New article · Design tools', 'Nouvel article · Outils design'),
+                    id: 'preview-1',
+                  })
+                }
+              >
+                {t('Trigger', 'Déclencher')} {s.key}
+              </button>
+            ))}
+          {Object.values(memory.current.business?.trials ?? {}).some((v) => v > Date.now()) && (
             <button
-              key={s.id}
+              onClick={() => {
+                const business = memory.current.business!
+                business.trials = Object.fromEntries(Object.keys(business.trials!).map((id) => [id, 1]))
+                setLines([...lines, [t('Trial expired', 'Essai expiré'), 'bot', '', localTime()]])
+              }}
+            >
+              {t('Expire trial', 'Expirer l’essai')}
+            </button>
+          )}
+          {paid.some((id) => flow.steps.find((v) => v.id === id)?.kind === 'member') && (
+            <button
               onClick={() =>
-                test({ type: 'price', key: s.key, text: '', value: s.amount + (s.below ? -1 : 1) })
+                setPaid(paid.filter((id) => flow.steps.find((v) => v.id === id)?.kind !== 'member'))
               }
             >
-              {t('Trigger', 'Déclencher')} {s.key}
+              {t('Expire pass', 'Expirer l’accès')}
             </button>
-          ))}
-        {flow.steps
-          .filter((s) => ['rss', 'summary', 'schedule', 'hook'].includes(s.kind))
-          .map((s) => (
-            <button
-              key={s.id}
-              onClick={() =>
-                test({
-                  type: s.kind === 'summary' ? 'rss' : (s.kind as Signal['type']),
-                  key: s.key,
-                  text: t('New article · Design tools', 'Nouvel article · Outils design'),
-                  id: 'preview-1',
-                })
-              }
-            >
-              {t('Trigger', 'Déclencher')} {s.key}
-            </button>
-          ))}
-        {Object.values(memory.current.business?.trials ?? {}).some((v) => v > Date.now()) && (
-          <button
-            onClick={() => {
-              const business = memory.current.business!
-              business.trials = Object.fromEntries(Object.keys(business.trials!).map((id) => [id, 1]))
-              setLines([...lines, [t('Trial expired', 'Essai expiré'), 'bot']])
-            }}
-          >
-            {t('Expire trial', 'Expirer l’essai')}
-          </button>
-        )}
-        {paid.some((id) => flow.steps.find((v) => v.id === id)?.kind === 'member') && (
-          <button
-            onClick={() =>
-              setPaid(paid.filter((id) => flow.steps.find((v) => v.id === id)?.kind !== 'member'))
-            }
-          >
-            {t('Expire pass', 'Expirer l’accès')}
-          </button>
-        )}
+          )}
+        </div>
+        <ChatComposer fr={fr} text={text} write={setText} send={send} />
       </div>
-      <form
-        className="row simForm"
-        onSubmit={(e) => {
-          e.preventDefault()
-          send(text)
-        }}
-      >
-        <input
-          placeholder={t('Message', 'Message')}
-          aria-label="Message Telegram"
-          className="grow"
-          maxLength={4096}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <IconButton type="submit" disabled={!text.trim()} label={t('Send', 'Envoyer')}>
-          <Send />
-        </IconButton>
-      </form>
     </aside>
   )
 }

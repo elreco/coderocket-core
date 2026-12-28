@@ -75,7 +75,7 @@ Choose **Use cases** in the local library. Each copy gets its own block IDs and 
 | [AI Customer Support Bot](https://coderocket.app/templates/ai-customer-support) | AI replies and human tickets |
 | [Lead Generation Bot](https://coderocket.app/templates/lead-generation) | Guided brief and timeline |
 | [Paid Telegram Community Bot](https://coderocket.app/templates/paid-telegram-community) | Recurring Stars pass and gated commands |
-| [Appointment Booking Bot](https://coderocket.app/templates/appointment-booking) | Validate slot codes and reject duplicates |
+| [Appointment Booking Bot](https://coderocket.app/templates/appointment-booking) | Choose a service, staff member and open time, then reschedule or cancel |
 | [E-commerce Stock Alert Bot](https://coderocket.app/templates/ecommerce-stock-alert) | Restock event from a JSON feed |
 | [RSS / News Bot](https://coderocket.app/templates/rss-news) | Latest RSS or Atom entry |
 | [Product Price Tracker](https://coderocket.app/templates/product-price-tracker) | Notify below a target |

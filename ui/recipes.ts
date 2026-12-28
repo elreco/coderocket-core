@@ -78,6 +78,77 @@ export function recipes(fr: boolean): Recipe[] {
       },
     }
   }
+  function professional(id: (typeof builders)[number]): Recipe {
+    const sample = studioPreset(id, locale)
+    const store = sample.steps.some((s) => s.store),
+      book = sample.steps.some((s) => s.calendar)
+    const example = store
+      ? t(
+          'Choose an item and quantity. Try HELLO in the cart, then select pickup.',
+          'Choisissez un article et sa quantité. Essayez HELLO au panier puis sélectionnez le retrait.',
+        )
+      : book
+        ? t(
+            'Choose a service and a day. Confirm, then move the booking in My activity.',
+            'Choisissez une prestation et un jour. Confirmez puis déplacez la réservation dans Mes demandes.',
+          )
+        : id === 'online-course'
+          ? t(
+              'Read lesson one and send a practice headline.',
+              'Lisez la première leçon et proposez un titre.',
+            )
+          : t(
+              'Ask how to plan two tasks. AI replies are simulated here.',
+              'Demandez comment organiser deux tâches. Réponse IA simulée ici.',
+            )
+    const setup = store
+      ? t(
+          'Replace the sample menu, taxes-inclusive prices, currency, quantities and delivery terms. Collect payment in person.',
+          'Remplacez les exemples, prix TTC, devise, stocks et conditions de livraison. Paiement sur place.',
+        )
+      : book
+        ? t(
+            'Set your services, business hours, time zone and days off. Test before taking reservations.',
+            'Réglez prestations, horaires, fuseau et fermetures. Testez avant de prendre des rendez-vous.',
+          )
+        : id === 'online-course'
+          ? t(
+              'Add your course content and check student responses in the inbox.',
+              'Ajoutez vos contenus et consultez les exercices dans la boîte de réception.',
+            )
+          : t(
+              'Connect an AI provider and set your assistant instructions.',
+              'Connectez un fournisseur IA et adaptez les consignes.',
+            )
+    return {
+      slug: id,
+      title: sample.name,
+      summary:
+        id === 'appointment-booking'
+          ? t(
+              'Let customers choose a service, staff member and open time. They can move or cancel the appointment in the same chat.',
+              'Vos clients choisissent une prestation, une personne et un horaire libre. Ils peuvent déplacer ou annuler le rendez-vous dans la conversation.',
+            )
+          : sample.welcome,
+      example,
+      setup,
+      kinds: sample.steps.map((s) => s.kind),
+      build: () => scenario.parse(studioPreset(id, locale)),
+      ...(store || book
+        ? {
+            business: store
+              ? t(
+                  'Take physical orders with payment on handover.',
+                  'Commandes physiques avec paiement à la remise.',
+                )
+              : t(
+                  'Offer services and collect payment at the appointment.',
+                  'Proposez vos services avec règlement sur place.',
+                ),
+          }
+        : {}),
+    }
+  }
   return [
     recipe(
       'crypto-price-alert',
@@ -241,46 +312,7 @@ export function recipes(fr: boolean): Recipe[] {
         },
       ],
     ),
-    recipe(
-      'appointment-booking',
-      t('Appointment Booking Bot', 'Bot de prise de rendez-vous'),
-      t(
-        'Accept a time slot by command. The first request reserves it and repeated requests for the same text are declined.',
-        'Enregistrez un créneau par commande. Une première demande le réserve et les demandes identiques sont refusées.',
-      ),
-      t(
-        'Send /book MON-10 twice to check duplicate protection.',
-        'Envoyez /book LUN-10 deux fois pour vérifier le contrôle des doublons.',
-      ),
-      t(
-        'Publish your slot codes and time zone. Only the listed codes are accepted. Duplicate requests are rejected. There is no calendar sync.',
-        'Publiez les codes de créneau et le fuseau horaire. Seuls les codes proposés sont acceptés, sans doublons ni synchronisation externe.',
-      ),
-      t(
-        'Book a consultation. See /slots, then send /book and your slot code.',
-        'Réservez un entretien. Consultez /slots puis envoyez /book et le code du créneau.',
-      ),
-      [
-        'booking',
-        {
-          key: '/book',
-          questions: [
-            t('Choose a UTC slot | MON-10 | TUE-14', 'Choisissez un créneau UTC | LUN-10 | MAR-14'),
-          ],
-          text: t('Reservation saved for {text}.', 'Réservation enregistrée pour {text}.'),
-        },
-      ],
-      [
-        'reply',
-        {
-          key: '/slots',
-          text: t(
-            'Example slots in UTC · MON-10, TUE-14. Send /book MON-10.',
-            'Exemples en UTC · LUN-10, MAR-14. Envoyez /book LUN-10.',
-          ),
-        },
-      ],
-    ),
+    professional('appointment-booking'),
     recipe(
       'ecommerce-stock-alert',
       t('E-commerce Stock Alert Bot', 'Bot d’alerte de stock e-commerce'),
@@ -639,70 +671,6 @@ export function recipes(fr: boolean): Recipe[] {
         },
       ],
     ),
-    ...builders.map((id): Recipe => {
-      const sample = studioPreset(id, locale)
-      const store = sample.steps.some((s) => s.store),
-        book = sample.steps.some((s) => s.calendar)
-      const example = store
-        ? t(
-            'Choose an item and quantity. Try HELLO in the cart, then select pickup.',
-            'Choisissez un article et sa quantité. Essayez HELLO au panier puis sélectionnez le retrait.',
-          )
-        : book
-          ? t(
-              'Choose a service and a day. Confirm, then move the booking in My activity.',
-              'Choisissez une prestation et un jour. Confirmez puis déplacez la réservation dans Mes demandes.',
-            )
-          : id === 'online-course'
-            ? t(
-                'Read lesson one and send a practice headline.',
-                'Lisez la première leçon et proposez un titre.',
-              )
-            : t(
-                'Ask how to plan two tasks. AI replies are simulated here.',
-                'Demandez comment organiser deux tâches. Réponse IA simulée ici.',
-              )
-      const setup = store
-        ? t(
-            'Replace the sample menu, taxes-inclusive prices, currency, quantities and delivery terms. Collect payment in person.',
-            'Remplacez les exemples, prix TTC, devise, stocks et conditions de livraison. Paiement sur place.',
-          )
-        : book
-          ? t(
-              'Set your services, business hours, time zone and days off. Test before taking reservations.',
-              'Réglez prestations, horaires, fuseau et fermetures. Testez avant de prendre des rendez-vous.',
-            )
-          : id === 'online-course'
-            ? t(
-                'Add your course content and check student responses in the inbox.',
-                'Ajoutez vos contenus et consultez les exercices dans la boîte de réception.',
-              )
-            : t(
-                'Connect an AI provider and set your assistant instructions.',
-                'Connectez un fournisseur IA et adaptez les consignes.',
-              )
-      return {
-        slug: id,
-        title: sample.name,
-        summary: sample.welcome,
-        example,
-        setup,
-        kinds: sample.steps.map((s) => s.kind),
-        build: () => scenario.parse(studioPreset(id, locale)),
-        ...(store || book
-          ? {
-              business: store
-                ? t(
-                    'Take physical orders with payment on handover.',
-                    'Commandes physiques avec paiement à la remise.',
-                  )
-                : t(
-                    'Offer services and collect payment at the appointment.',
-                    'Proposez vos services avec règlement sur place.',
-                  ),
-            }
-          : {}),
-      }
-    }),
+    ...builders.filter((id) => id !== 'appointment-booking').map(professional),
   ]
 }

@@ -268,6 +268,16 @@ export function friendly(s: Step, fr: boolean) {
   )
 }
 export const action = (label: string, value: string): Action => ({ label: label.slice(0, 64), value })
+// Long labels get their own line in both the simulator and the Telegram payload.
+export function inlineRows<T extends { text: string }>(buttons: T[]) {
+  const rows: T[][] = []
+  for (let i = 0; i < buttons.length;) {
+    const n = buttons[i].text.length <= 17 && buttons[i + 1]?.text.length <= 17 ? 2 : 1
+    rows.push(buttons.slice(i, i + n))
+    i += n
+  }
+  return rows
+}
 export function menu(flow: Flow) {
   const fr = flow.locale === 'fr',
     t = (en: string, f: string) => (fr ? f : en)

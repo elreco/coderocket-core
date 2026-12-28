@@ -3,6 +3,7 @@ import type { Flow, Step } from './index'
 import type { Calendar, Catalog } from './journeys'
 
 export const builders = [
+  'appointment-booking',
   'restaurant',
   'ecommerce-store',
   'beauty-salon',
@@ -72,23 +73,27 @@ export function sampleStore(fr: boolean, food: boolean): Catalog {
     })),
   }
 }
-export function sampleCalendar(fr: boolean, id: Blueprint = 'beauty-salon'): Calendar {
+export function sampleCalendar(fr: boolean, id: Blueprint = 'appointment-booking'): Calendar {
   const names =
-    id === 'barber-shop'
+    id === 'appointment-booking'
       ? fr
-        ? ['Coupe', 'Barbe', 'Coupe et barbe']
-        : ['Haircut', 'Beard trim', 'Cut and beard']
-      : id === 'fitness-coach'
+        ? ['Premier entretien', 'Consultation', 'Suivi']
+        : ['First meeting', 'Consultation', 'Follow-up']
+      : id === 'barber-shop'
         ? fr
-          ? ['Bilan sportif', 'Coaching individuel', 'Séance duo']
-          : ['Fitness check-in', 'Personal training', 'Duo session']
-        : id === 'language-tutor'
+          ? ['Coupe', 'Barbe', 'Coupe et barbe']
+          : ['Haircut', 'Beard trim', 'Cut and beard']
+        : id === 'fitness-coach'
           ? fr
-            ? ['Test de niveau', 'Conversation', 'Préparation orale']
-            : ['Level check', 'Conversation', 'Exam practice']
-          : fr
-            ? ['Coupe', 'Brushing', 'Coloration']
-            : ['Haircut', 'Blow dry', 'Colour']
+            ? ['Bilan sportif', 'Coaching individuel', 'Séance duo']
+            : ['Fitness check-in', 'Personal training', 'Duo session']
+          : id === 'language-tutor'
+            ? fr
+              ? ['Test de niveau', 'Conversation', 'Préparation orale']
+              : ['Level check', 'Conversation', 'Exam practice']
+            : fr
+              ? ['Coupe', 'Brushing', 'Coloration']
+              : ['Haircut', 'Blow dry', 'Colour']
   return {
     zone: fr ? 'Europe/Paris' : 'Europe/London',
     open: '10:00',
@@ -106,6 +111,7 @@ export function studioPreset(id: Blueprint, locale: Locale): Flow {
   const fr = locale === 'fr',
     t = (en: string, f: string) => (fr ? f : en)
   const names = {
+    'appointment-booking': t('Appointment Booking Bot', 'Bot de prise de rendez-vous'),
     restaurant: t('Restaurant & Food Ordering', 'Restaurant et commandes'),
     'ecommerce-store': t('E-commerce Store', 'Boutique en ligne'),
     'barber-shop': t('Barber Shop', 'Barbier'),

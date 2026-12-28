@@ -77,8 +77,9 @@ for (const fr of [false, true])
           assert.equal(send('/ticket parcel')[0].type, 'record')
           break
         case 'appointment-booking':
-          assert.equal(send('/book BOGUS')[0].type, 'say')
-          assert.equal(send(fr ? 'lun-10' : 'mon-10')[0].type, 'record')
+          assert.ok(step.calendar && f.sample)
+          assert.match(send('/book')[0].buttons![0].text, fr ? /Premier entretien/ : /First meeting/)
+          assert.ok(localBuild(fr ? 'réservation' : 'book an appointment', f.locale).steps[0].calendar)
           break
         case 'affiliate-marketing':
           assert.match(send('/deal')[0].text, /commission/)

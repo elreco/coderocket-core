@@ -182,7 +182,12 @@ export function Options({ s, fr, update }: { s: Step; fr: boolean; update: (v: S
                 ...s,
                 ...(s.kind === 'lead'
                   ? { store: sampleStore(fr, false) }
-                  : { calendar: sampleCalendar(fr) }),
+                  : {
+                      calendar: sampleCalendar(fr),
+                      text:
+                        s.text.replace('{text}', '').replace(/[ ·]+$/, '') ||
+                        t('Booking confirmed', 'Réservation confirmée'),
+                    }),
               })
             }
           >

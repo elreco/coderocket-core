@@ -1,5 +1,14 @@
 import { ensure, hash } from './base'
-import { currency, priceLine, quote, sells, type Flow, type Step, type Wallet } from '../engine'
+import {
+  currency,
+  inlineRows,
+  priceLine,
+  quote,
+  sells,
+  type Flow,
+  type Step,
+  type Wallet,
+} from '../engine'
 export const updates = ['message', 'pre_checkout_query', 'subscription', 'callback_query']
 export async function tg(token: string, method: string, args: object = {}) {
   ensure(/^\d+:[\w-]{25,}$/.test(token), 'token')
@@ -78,11 +87,7 @@ export async function deliverReply(
     })
   const inline_keyboard: object[][] = []
   if (e.mini) inline_keyboard.push([{ text: e.mini.text, web_app: { url: e.mini.url } }])
-  for (let i = 0; e.buttons && i < e.buttons.length;) {
-    const n = e.buttons[i].text.length <= 17 && e.buttons[i + 1]?.text.length <= 17 ? 2 : 1
-    inline_keyboard.push(e.buttons.slice(i, i + n))
-    i += n
-  }
+  inline_keyboard.push(...inlineRows(e.buttons ?? []))
   return tg(token, 'sendMessage', {
     chat_id: chat,
     text: text.slice(0, 4096),

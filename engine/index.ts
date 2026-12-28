@@ -293,7 +293,11 @@ export function localBuild(prompt: string, l: Locale, existing?: Flow): Flow {
   if (matches.includes('price') && matches.some((k) => ['crypto', 'stock'].includes(k)))
     matches.splice(matches.indexOf('price'), 1)
   const kind = matches[0] ?? 'reply'
-  const f = existing ? structuredClone(existing) : template(kind, l)
+  const f = existing
+    ? structuredClone(existing)
+    : kind === 'booking' && matches.length === 1
+      ? studioPreset('appointment-booking', l)
+      : template(kind, l)
   if (wantsMini) f.mini = { title: f.name.slice(0, 38), accent: '#1685bd', dashboard: true }
   if (
     needsExternalAction(p) ||
