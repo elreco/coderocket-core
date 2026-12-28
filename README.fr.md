@@ -6,6 +6,8 @@
 
 **Créez des bots Telegram visuellement ou avec l’IA. Testez en local. Exportez le code source. Déployez où vous voulez.**
 
+[**Prendre une commande de pizza dans Telegram**](examples/luna-pizza/#français) · [Ouvrez le menu](https://coderocket.app/fr/demo?template=restaurant&utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=github), testez le retrait sur place et retrouvez la commande après redémarrage du bot exporté.
+
 [**Reproduire la démo Telegram de BriefBot**](examples/briefbot/#français) · Recueillez la demande, le budget et le délai d’un client, réservez un créneau puis rejouez les huit messages sur le code exporté, sans jeton.
 
 [**Essayer l’alerte de prix**](https://coderocket.app/fr/demo?template=crypto-price-alert) → Cliquez sur **Démarrer**, puis deux fois sur **Déclencher BTC**. Vous devriez recevoir une seule alerte. Modifiez le seuil, relancez le test et retrouvez votre règle dans le projet TypeScript exporté.

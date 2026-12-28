@@ -4,6 +4,8 @@
 
 **Build Telegram bots visually or with AI. Test locally. Export real code. Deploy anywhere.**
 
+[**Take a pizza order in Telegram**](examples/luna-pizza/) · [Open the menu](https://coderocket.app/demo?template=restaurant&utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=github), test pickup and check that your exported bot remembers the order after a restart.
+
 [**Build BriefBot from a real Telegram walkthrough**](examples/briefbot/) · Collect a client brief, budget and deadline, book a call, then replay all eight messages against your exported code. No token required.
 
 [**Try the interactive demo**](https://coderocket.app/demo) · [Install with Docker](#quick-start) · [Browse 22 templates](#telegram-bot-templates) · [Français](README.fr.md)

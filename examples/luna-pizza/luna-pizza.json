@@ -1,0 +1,73 @@
+{
+  "name": "Luna Pizza",
+  "locale": "en",
+  "welcome": "What would you like to eat? Pick up your order or have it delivered. Pay when you receive it.",
+  "guided": true,
+  "sample": true,
+  "steps": [
+    {
+      "id": "18e2d28c-7b5e-4a09-ba01-21dd96f0b9b1",
+      "kind": "lead",
+      "text": "Your order has been received.",
+      "key": "/shop",
+      "amount": 50,
+      "below": false,
+      "button": "See the menu",
+      "store": {
+        "currency": "EUR",
+        "fulfilment": "both",
+        "delivery": 300,
+        "coupon": {
+          "code": "HELLO",
+          "percent": 10
+        },
+        "products": [
+          {
+            "id": "45326324-2347-45a7-9b9e-89dd1dab5bf4",
+            "category": "Pizza",
+            "name": "Margherita",
+            "variant": "26 cm",
+            "description": "Tomato, basil and mozzarella",
+            "price": 1250,
+            "stock": 20,
+            "sale": 0
+          },
+          {
+            "id": "9f980002-7ba9-4570-a180-32dbadb2a256",
+            "category": "Pizza",
+            "name": "Margherita",
+            "variant": "32 cm",
+            "description": "Made for sharing",
+            "price": 1590,
+            "stock": 20,
+            "sale": 0
+          },
+          {
+            "id": "f5710c27-27f3-488c-b4cb-bbafd59b2c44",
+            "category": "Drinks",
+            "name": "House lemonade",
+            "variant": "33 cl",
+            "description": "Lemon and fresh mint",
+            "price": 390,
+            "stock": 20,
+            "sale": 10
+          }
+        ]
+      },
+      "connector": "webhook"
+    },
+    {
+      "id": "b5c24467-c0aa-42b3-96b8-780e498324c2",
+      "kind": "support",
+      "text": "Message received. Thank you.",
+      "key": "/support",
+      "amount": 50,
+      "below": false,
+      "button": "Contact us",
+      "connector": "webhook",
+      "questions": [
+        "How can we help?"
+      ]
+    }
+  ]
+}
