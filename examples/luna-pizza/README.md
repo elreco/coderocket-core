@@ -1,6 +1,6 @@
 # Luna Pizza · Take a pickup order in Telegram
 
-[**Try the menu in your browser**](https://coderocket.app/demo?template=restaurant&utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=luna-pizza) · [CodeRocket Core](https://github.com/elreco/coderocket-core) · [Bot configuration](luna-pizza.json) · [Français](#français)
+[**Try the menu in your browser**](https://coderocket.app/demo?template=restaurant&utm_source=github&utm_medium=referral&utm_campaign=store&utm_content=github) · [CodeRocket Core](https://github.com/elreco/coderocket-core) · [Bot configuration](luna-pizza.json) · [Français](#français)
 
 Can an exported bot remember an order when the editor is closed? Take a Margherita order, restart the exported bot and check its history. The sample uses payment on collection. No restaurant is contacted and no money changes hands.
 
@@ -37,7 +37,7 @@ Each run creates a separate temporary data directory and prints its path. No Cod
 
 ## Français
 
-[**Essayer le menu**](https://coderocket.app/fr/demo?template=restaurant&utm_source=github&utm_medium=referral&utm_campaign=first100&utm_content=luna-pizza-fr) · [Installation](../../README.fr.md)
+[**Essayer le menu**](https://coderocket.app/fr/demo?template=restaurant&utm_source=github&utm_medium=referral&utm_campaign=store&utm_content=github) · [Installation](../../README.fr.md)
 
 **Pour tester le redémarrage**, [préparez les exemples](../../README.fr.md#tester-deux-bots-exportés) puis lancez `node --import tsx examples/try.mjs luna-pizza` à la racine du dépôt. Changez le prix de la pizza de 26 cm dans [le menu](luna-pizza.json) et relancez le test. Il vérifie le nouveau total après redémarrage. Pour garder cet exemple, cliquez sur **Star** sur [CodeRocket Core](https://github.com/elreco/coderocket-core).
 
